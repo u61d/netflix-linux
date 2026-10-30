@@ -139,6 +139,7 @@ class KeybindManager {
     return {
       showStats: () => historyService?.showQuickStats(),
       showHistory: () => windowManager?.createHistoryWindow(),
+      showWatchStats: () => windowManager?.createStatsWindow(),
       showQueue: () => windowManager?.createQueueWindow(),
       addCurrentToQueue: () => menuManager?.addCurrentToQueue(),
       openSettings: () => windowManager?.createSettingsWindow(),

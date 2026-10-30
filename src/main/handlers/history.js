@@ -1,5 +1,6 @@
 const { ipcMain } = require('electron');
 const { registerHandle, registerOn } = require('../utils/ipcTrace');
+const { buildStats } = require('../../shared/watchStats');
 
 module.exports = function setupHistoryHandlers(ctx) {
   const historyService = ctx.getService('history');
@@ -12,6 +13,15 @@ module.exports = function setupHistoryHandlers(ctx) {
     } catch (error) {
       ctx.logger.error('get-watch-history error:', error);
       return [];
+    }
+  });
+
+  registerHandle(ctx, ipcMain, 'get-watch-stats', async () => {
+    try {
+      return buildStats(ctx.store.get('watchHistory', []));
+    } catch (error) {
+      ctx.logger.error('get-watch-stats error:', error);
+      throw error;
     }
   });
 

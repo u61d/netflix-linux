@@ -15,6 +15,7 @@ const env = new EnvironmentDetector();
 const DEFAULT_KEYBINDS = {
   showStats: 'Ctrl+Shift+S',
   showHistory: 'Ctrl+Shift+H',
+  showWatchStats: 'Ctrl+Shift+W',
   showQueue: 'Ctrl+Shift+Q',
   addCurrentToQueue: 'Ctrl+Shift+A',
   openSettings: 'Ctrl+,',

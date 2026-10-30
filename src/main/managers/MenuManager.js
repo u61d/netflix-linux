@@ -64,6 +64,11 @@ class MenuManager {
             click: () => windowManager.createHistoryWindow(),
           },
           {
+            label: 'Watch Stats',
+            accelerator: 'Ctrl+Shift+W',
+            click: () => windowManager.createStatsWindow(),
+          },
+          {
             label: 'Add Current Title to Queue',
             accelerator: 'Ctrl+Shift+A',
             click: () => this.addCurrentToQueue(),

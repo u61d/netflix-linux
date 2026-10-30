@@ -124,6 +124,19 @@ class WindowManager {
     });
   }
 
+  createStatsWindow() {
+    return this.createChildWindow('stats', {
+      width: 620,
+      height: 760,
+      resizable: true,
+      minWidth: 460,
+      minHeight: 420,
+      title: 'Watch Stats',
+      htmlFile: 'stats/index.html',
+      preload: 'stats/preload.js',
+    });
+  }
+
   createHistoryWindow() {
     return this.createChildWindow('history', {
       width: 700,
