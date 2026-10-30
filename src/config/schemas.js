@@ -27,6 +27,9 @@ const VALIDATION_SCHEMAS = {
   pauseOnLock: {
     type: 'boolean',
   },
+  hardwareAcceleration: {
+    type: 'boolean',
+  },
   autoCheckUpdates: {
     type: 'boolean',
   },

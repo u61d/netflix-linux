@@ -29,6 +29,15 @@ const UpdateService = require('./services/UpdateService');
 const { isBenignDbusStreamError } = require('./utils/errorFilters');
 
 const ctx = new AppContext();
+
+// Electron only honours this before the app is ready, which is well before
+// the settings handlers exist, so it comes straight off the store. Turning it
+// off is the usual fix for black or torn video on a driver that cannot cope.
+if (!ctx.store.get('hardwareAcceleration', true)) {
+  app.disableHardwareAcceleration();
+  ctx.logger.info('Hardware acceleration disabled by setting');
+}
+
 const sentryManager = new SentryManager(ctx);
 let fatalShutdownRequested = false;
 

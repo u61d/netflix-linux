@@ -120,6 +120,7 @@ async function loadSettings() {
 
   setChecked('autoPauseOnBlur', s.autoPauseOnBlur);
   setChecked('pauseOnLock', s.pauseOnLock);
+  setChecked('hardwareAcceleration', s.hardwareAcceleration);
   setValue('playbackSpeed', String(s.playbackSpeed ?? '1'));
 
   setChecked('subtitleCustomizationEnabled', s.subtitleCustomizationEnabled);
@@ -188,6 +189,7 @@ async function saveSettings() {
 
       autoPauseOnBlur: $('autoPauseOnBlur').checked,
       pauseOnLock: $('pauseOnLock').checked,
+      hardwareAcceleration: $('hardwareAcceleration').checked,
       playbackSpeed: Number.parseFloat($('playbackSpeed').value),
 
       subtitleCustomizationEnabled: $('subtitleCustomizationEnabled').checked,

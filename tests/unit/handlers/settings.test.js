@@ -108,6 +108,8 @@ describe('Settings Handlers', () => {
         playbackSpeed: 1.0,
         autoSkipCredits: false,
         uiTheme: 'netflix-red',
+        pauseOnLock: true,
+        hardwareAcceleration: true,
         reminderInterval: 60,
         subtitleFontSize: 'medium',
       });
@@ -234,6 +236,15 @@ describe('Settings Handlers', () => {
         stored.debugMode = true;
         await update({ debugMode: false });
         expect(ctx.logger.setLevel).toHaveBeenCalledWith('info');
+      });
+
+      // Electron wants this before the app is ready, so all the handler can
+      // do is store it and say so
+      it('stores hardware acceleration without trying to apply it', async () => {
+        await expect(update({ hardwareAcceleration: false })).resolves.toBe(true);
+
+        expect(ctx.store.set).toHaveBeenCalledWith('hardwareAcceleration', false);
+        expect(ctx.logger.info).toHaveBeenCalledWith(expect.stringContaining('after a restart'));
       });
 
       it('passes the Sentry consent through', async () => {

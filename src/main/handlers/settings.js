@@ -29,6 +29,7 @@ module.exports = function setupSettingsHandlers(ctx) {
         compactMode: ctx.store.get('compactMode', false),
         autoPauseOnBlur: ctx.store.get('autoPauseOnBlur', false),
         pauseOnLock: ctx.store.get('pauseOnLock', true),
+        hardwareAcceleration: ctx.store.get('hardwareAcceleration', true),
         showDetailedStats: ctx.store.get('showDetailedStats', false),
         networkMetricsEnabled: ctx.store.get('networkMetricsEnabled', true),
         selectorHealthAlerts: ctx.store.get('selectorHealthAlerts', true),
@@ -136,6 +137,11 @@ module.exports = function setupSettingsHandlers(ctx) {
         }
       }
 
+      if (hasChanged('hardwareAcceleration')) {
+        // nothing to apply now: Electron wants it before the app is ready
+        ctx.logger.info('Hardware acceleration setting changed; takes effect after a restart');
+      }
+
       if (hasChanged('debugMode')) {
         ctx.logger.setLevel(updates.debugMode ? 'debug' : 'info');
       }
@@ -240,6 +246,7 @@ module.exports = function setupSettingsHandlers(ctx) {
           compactMode: ctx.store.get('compactMode'),
           autoPauseOnBlur: ctx.store.get('autoPauseOnBlur'),
           pauseOnLock: ctx.store.get('pauseOnLock'),
+          hardwareAcceleration: ctx.store.get('hardwareAcceleration'),
           showDetailedStats: ctx.store.get('showDetailedStats'),
           networkMetricsEnabled: ctx.store.get('networkMetricsEnabled'),
           selectorHealthAlerts: ctx.store.get('selectorHealthAlerts'),
