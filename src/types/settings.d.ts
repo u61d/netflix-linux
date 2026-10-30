@@ -11,6 +11,7 @@ export interface AppSettings {
   autoSkipCredits: boolean;
   autoNextEpisode: boolean;
   autoPauseOnBlur: boolean;
+  pauseOnLock: boolean;
   sessionRestoreEnabled: boolean;
 
   borderless: boolean;

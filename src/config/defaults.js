@@ -47,6 +47,7 @@ const DEFAULTS = {
   autoSkipCredits: false,
   autoNextEpisode: false,
   autoPauseOnBlur: false,
+  pauseOnLock: true,
   sessionRestoreEnabled: true,
 
   borderless: env.isTilingWM(),

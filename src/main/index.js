@@ -12,6 +12,7 @@ const StatsOverlay = require('./services/StatsOverlay');
 const HealthReminder = require('./services/HealthReminder');
 const ScreenshotService = require('./services/ScreenshotService');
 const PlaybackService = require('./services/PlaybackService');
+const PowerService = require('./services/PowerService');
 const WatchHistoryService = require('./services/WatchHistoryService');
 const SubtitleStyleService = require('./services/SubtitleStyleService');
 const WatchPartyService = require('./services/WatchPartyService');
@@ -170,6 +171,7 @@ async function initializeApp() {
   const healthReminder = new HealthReminder(ctx);
   const screenshotService = new ScreenshotService(ctx);
   const playbackService = new PlaybackService(ctx);
+  const powerService = new PowerService(ctx);
   const historyService = new WatchHistoryService(ctx);
   const updateService = new UpdateService(ctx);
   const subtitleStyleService = new SubtitleStyleService(ctx);
@@ -180,6 +182,7 @@ async function initializeApp() {
   ctx.registerService('healthReminder', healthReminder);
   ctx.registerService('screenshot', screenshotService);
   ctx.registerService('playback', playbackService);
+  ctx.registerService('power', powerService);
   ctx.registerService('history', historyService);
   ctx.registerService('update', updateService);
   ctx.registerService('subtitleStyle', subtitleStyleService);
@@ -204,6 +207,7 @@ async function initializeApp() {
     rpcManager.start();
     autoSkipper.start();
     mprisManager.start();
+    powerService.start();
   } else {
     dialog
       .showMessageBox(mainWindow, {

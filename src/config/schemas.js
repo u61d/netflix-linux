@@ -24,6 +24,9 @@ const VALIDATION_SCHEMAS = {
   mprisEnabled: {
     type: 'boolean',
   },
+  pauseOnLock: {
+    type: 'boolean',
+  },
   autoCheckUpdates: {
     type: 'boolean',
   },
