@@ -295,6 +295,32 @@ async function runSelectorHealth() {
   }
 }
 
+function describeSleepTimer(status) {
+  if (!status || !status.active) return 'No sleep timer set.';
+  if (status.mode === 'episode') return 'Playback will stop at the end of this episode.';
+  const left = status.minutesLeft;
+  return `Playback will stop in ${left} minute${left === 1 ? '' : 's'}.`;
+}
+
+async function refreshSleepTimer() {
+  try {
+    const status = await window.settingsAPI.sleepTimerStatus();
+    $('sleepTimerStatus').textContent = describeSleepTimer(status);
+  } catch (error) {
+    $('sleepTimerStatus').textContent = `Sleep timer unavailable: ${error.message}`;
+  }
+}
+
+async function runSleepTimerAction(action, successMessage) {
+  try {
+    const status = await action();
+    $('sleepTimerStatus').textContent = describeSleepTimer(status);
+    showStatus(successMessage, 'success');
+  } catch (error) {
+    showStatus(`Sleep timer failed: ${error.message}`, 'error');
+  }
+}
+
 async function exportSelectorHealth() {
   try {
     const path = await window.settingsAPI.exportSelectorHealth();
@@ -471,6 +497,23 @@ function bindEvents() {
   $('cancelBtn').addEventListener('click', () => window.close());
   $('exportBtn').addEventListener('click', exportSettings);
   $('importBtn').addEventListener('click', importSettings);
+
+  $('sleepTimerStartBtn').addEventListener('click', () =>
+    runSleepTimerAction(
+      () => window.settingsAPI.sleepTimerStart(Number($('sleepTimerMinutes').value)),
+      'Sleep timer started.'
+    )
+  );
+  $('sleepTimerEpisodeBtn').addEventListener('click', () =>
+    runSleepTimerAction(
+      () => window.settingsAPI.sleepTimerAfterEpisode(),
+      'Will stop after this episode.'
+    )
+  );
+  $('sleepTimerCancelBtn').addEventListener('click', () =>
+    runSleepTimerAction(() => window.settingsAPI.sleepTimerCancel(), 'Sleep timer cancelled.')
+  );
+  refreshSleepTimer();
 
   $('runSelectorHealthBtn').addEventListener('click', runSelectorHealth);
   $('exportSelectorHealthBtn').addEventListener('click', exportSelectorHealth);

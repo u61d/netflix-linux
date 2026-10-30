@@ -18,6 +18,10 @@ try {
     exitSafeMode: () => ipcRenderer.invoke('exit-safe-mode'),
     reapplySubtitleStyle: () => ipcRenderer.invoke('reapply-subtitle-style'),
     checkSubtitleSelectors: () => ipcRenderer.invoke('check-subtitle-selectors'),
+    sleepTimerStart: (minutes) => ipcRenderer.invoke('sleep-timer:start', minutes),
+    sleepTimerAfterEpisode: () => ipcRenderer.invoke('sleep-timer:after-episode'),
+    sleepTimerCancel: () => ipcRenderer.invoke('sleep-timer:cancel'),
+    sleepTimerStatus: () => ipcRenderer.invoke('sleep-timer:status'),
   });
 } catch (error) {
   console.error('[Settings Preload] Failed to expose API:', error);

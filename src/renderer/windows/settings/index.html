@@ -246,6 +246,23 @@
         <label for="pauseOnLock">Pause when the screen locks or the machine sleeps</label>
       </div>
       <div class="row" style="margin-bottom: 8px">
+        <label for="sleepTimerMinutes" style="width: 120px">Sleep timer</label>
+        <select id="sleepTimerMinutes">
+          <option value="15">15 minutes</option>
+          <option value="30">30 minutes</option>
+          <option value="45">45 minutes</option>
+          <option value="60" selected>1 hour</option>
+          <option value="90">1.5 hours</option>
+          <option value="120">2 hours</option>
+        </select>
+        <button id="sleepTimerStartBtn" type="button">Start</button>
+      </div>
+      <div class="row" style="margin-bottom: 8px">
+        <button id="sleepTimerEpisodeBtn" type="button">Stop after this episode</button>
+        <button id="sleepTimerCancelBtn" type="button">Cancel</button>
+      </div>
+      <div id="sleepTimerStatus" class="hint">No sleep timer set.</div>
+      <div class="row" style="margin-bottom: 8px">
         <label for="playbackSpeed" style="width: 120px">Default speed</label>
         <select id="playbackSpeed">
           <option value="0.25">0.25x</option>

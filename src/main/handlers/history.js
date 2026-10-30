@@ -53,6 +53,8 @@ module.exports = function setupHistoryHandlers(ctx) {
       if (playbackService) {
         playbackService.autoApplySpeed(payload);
       }
+
+      ctx.getService('sleepTimer')?.onPlayerUpdate(payload);
     } catch (error) {
       ctx.logger.error('player:update error:', error);
     }

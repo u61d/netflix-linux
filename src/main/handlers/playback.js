@@ -1,5 +1,5 @@
 const { ipcMain } = require('electron');
-const { registerOn } = require('../utils/ipcTrace');
+const { registerOn, registerHandle } = require('../utils/ipcTrace');
 
 module.exports = function setupPlaybackHandlers(ctx) {
   registerOn(ctx, ipcMain, 'playback:auto-pause', async (_event, reason) => {
@@ -26,6 +26,30 @@ module.exports = function setupPlaybackHandlers(ctx) {
     } catch (error) {
       ctx.logger.error('playback:auto-resume error:', error);
     }
+  });
+
+  const sleepTimer = () => ctx.getService('sleepTimer');
+
+  registerHandle(ctx, ipcMain, 'sleep-timer:start', async (_event, minutes) => {
+    const timer = sleepTimer();
+    if (!timer) throw new Error('Sleep timer unavailable');
+    return timer.startTimer(minutes);
+  });
+
+  registerHandle(ctx, ipcMain, 'sleep-timer:after-episode', async () => {
+    const timer = sleepTimer();
+    if (!timer) throw new Error('Sleep timer unavailable');
+    return timer.armStopAfterEpisode();
+  });
+
+  registerHandle(ctx, ipcMain, 'sleep-timer:cancel', async () => {
+    const timer = sleepTimer();
+    if (!timer) throw new Error('Sleep timer unavailable');
+    return timer.cancel();
+  });
+
+  registerHandle(ctx, ipcMain, 'sleep-timer:status', async () => {
+    return sleepTimer()?.status() || null;
   });
 
   ctx.logger.debug('Playback handlers registered');
