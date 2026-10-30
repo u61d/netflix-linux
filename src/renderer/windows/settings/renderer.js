@@ -104,6 +104,9 @@ async function loadSettings() {
 
   setChecked('discordEnabled', s.discordEnabled);
   setChecked('mprisEnabled', s.mprisEnabled);
+  setChecked('traktEnabled', s.traktEnabled);
+  setValue('traktClientId', s.traktClientId, '');
+  setValue('traktClientSecret', s.traktClientSecret, '');
   setChecked('notificationsEnabled', s.notificationsEnabled);
   setChecked('quietMode', s.quietMode);
 
@@ -173,6 +176,9 @@ async function saveSettings() {
     const updates = {
       discordEnabled: $('discordEnabled').checked,
       mprisEnabled: $('mprisEnabled').checked,
+      traktEnabled: $('traktEnabled').checked,
+      traktClientId: $('traktClientId').value.trim(),
+      traktClientSecret: $('traktClientSecret').value.trim(),
       notificationsEnabled: $('notificationsEnabled').checked,
       quietMode: $('quietMode').checked,
 
@@ -294,6 +300,47 @@ async function runSelectorHealth() {
     showStatus(`Selector check failed: ${error.message}`, 'error');
   } finally {
     selectorHealthInFlight = false;
+  }
+}
+
+function describeTrakt(status) {
+  if (!status) return 'Trakt unavailable.';
+  if (status.pendingCode) return `Waiting for approval. Enter code: ${status.pendingCode}`;
+  if (!status.configured) return 'Add a client ID and secret, then save.';
+  if (!status.connected) return 'Not connected.';
+  if (!status.enabled) return 'Connected, but scrobbling is switched off.';
+  return 'Connected and scrobbling.';
+}
+
+async function refreshTrakt() {
+  try {
+    $('traktStatus').textContent = describeTrakt(await window.settingsAPI.traktStatus());
+  } catch (error) {
+    $('traktStatus').textContent = `Trakt unavailable: ${error.message}`;
+  }
+}
+
+async function connectTrakt() {
+  try {
+    const result = await withLoading(
+      $('traktConnectBtn'),
+      () => window.settingsAPI.traktConnect(),
+      'Connecting...'
+    );
+    $('traktStatus').textContent =
+      `Go to ${result.verificationUrl} and enter code ${result.userCode}`;
+    showStatus('Trakt is waiting for you to approve the code.', 'success');
+  } catch (error) {
+    showStatus(`Trakt connect failed: ${error.message}`, 'error');
+  }
+}
+
+async function disconnectTrakt() {
+  try {
+    $('traktStatus').textContent = describeTrakt(await window.settingsAPI.traktDisconnect());
+    showStatus('Disconnected from Trakt.', 'success');
+  } catch (error) {
+    showStatus(`Trakt disconnect failed: ${error.message}`, 'error');
   }
 }
 
@@ -516,6 +563,10 @@ function bindEvents() {
     runSleepTimerAction(() => window.settingsAPI.sleepTimerCancel(), 'Sleep timer cancelled.')
   );
   refreshSleepTimer();
+
+  $('traktConnectBtn').addEventListener('click', connectTrakt);
+  $('traktDisconnectBtn').addEventListener('click', disconnectTrakt);
+  refreshTrakt();
 
   $('runSelectorHealthBtn').addEventListener('click', runSelectorHealth);
   $('exportSelectorHealthBtn').addEventListener('click', exportSelectorHealth);

@@ -147,6 +147,28 @@
         <input type="checkbox" id="mprisEnabled" />
         <label for="mprisEnabled">Enable media key / system media controls (MPRIS)</label>
       </div>
+      <div class="setting">
+        <input type="checkbox" id="traktEnabled" />
+        <label for="traktEnabled">Scrobble to Trakt.tv</label>
+      </div>
+      <div class="row" style="margin-bottom: 8px">
+        <label for="traktClientId" style="width: 120px">Trakt client ID</label>
+        <input type="text" id="traktClientId" placeholder="from trakt.tv/oauth/applications" />
+      </div>
+      <div class="row" style="margin-bottom: 8px">
+        <label for="traktClientSecret" style="width: 120px">Trakt secret</label>
+        <input type="password" id="traktClientSecret" />
+      </div>
+      <div class="row" style="margin-bottom: 8px">
+        <button id="traktConnectBtn" type="button">Connect</button>
+        <button id="traktDisconnectBtn" type="button">Disconnect</button>
+      </div>
+      <div id="traktStatus" class="hint">Not connected.</div>
+      <div class="hint">
+        Register an app at trakt.tv/oauth/applications with the redirect URI
+        urn:ietf:wg:oauth:2.0:oob, save the ID and secret here, then press Connect and enter the
+        code it shows you.
+      </div>
       <div class="hint">
         Lets play/pause/seek work from keyboard media keys, playerctl, and desktop media widgets
         (GNOME, KDE, waybar). Linux only.

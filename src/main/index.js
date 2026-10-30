@@ -14,6 +14,7 @@ const ScreenshotService = require('./services/ScreenshotService');
 const PlaybackService = require('./services/PlaybackService');
 const PowerService = require('./services/PowerService');
 const SleepTimer = require('./services/SleepTimer');
+const TraktService = require('./services/TraktService');
 const WatchHistoryService = require('./services/WatchHistoryService');
 const SubtitleStyleService = require('./services/SubtitleStyleService');
 const WatchPartyService = require('./services/WatchPartyService');
@@ -183,6 +184,7 @@ async function initializeApp() {
   const playbackService = new PlaybackService(ctx);
   const powerService = new PowerService(ctx);
   const sleepTimer = new SleepTimer(ctx);
+  const traktService = new TraktService(ctx);
   const historyService = new WatchHistoryService(ctx);
   const updateService = new UpdateService(ctx);
   const subtitleStyleService = new SubtitleStyleService(ctx);
@@ -195,6 +197,7 @@ async function initializeApp() {
   ctx.registerService('playback', playbackService);
   ctx.registerService('power', powerService);
   ctx.registerService('sleepTimer', sleepTimer);
+  ctx.registerService('trakt', traktService);
   ctx.registerService('history', historyService);
   ctx.registerService('update', updateService);
   ctx.registerService('subtitleStyle', subtitleStyleService);

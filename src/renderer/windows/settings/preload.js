@@ -22,6 +22,9 @@ try {
     sleepTimerAfterEpisode: () => ipcRenderer.invoke('sleep-timer:after-episode'),
     sleepTimerCancel: () => ipcRenderer.invoke('sleep-timer:cancel'),
     sleepTimerStatus: () => ipcRenderer.invoke('sleep-timer:status'),
+    traktStatus: () => ipcRenderer.invoke('trakt:status'),
+    traktConnect: () => ipcRenderer.invoke('trakt:connect'),
+    traktDisconnect: () => ipcRenderer.invoke('trakt:disconnect'),
   });
 } catch (error) {
   console.error('[Settings Preload] Failed to expose API:', error);

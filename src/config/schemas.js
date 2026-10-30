@@ -27,6 +27,15 @@ const VALIDATION_SCHEMAS = {
   pauseOnLock: {
     type: 'boolean',
   },
+  traktEnabled: {
+    type: 'boolean',
+  },
+  traktClientId: {
+    type: 'string',
+  },
+  traktClientSecret: {
+    type: 'string',
+  },
   hardwareAcceleration: {
     type: 'boolean',
   },

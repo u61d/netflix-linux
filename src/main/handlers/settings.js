@@ -30,6 +30,9 @@ module.exports = function setupSettingsHandlers(ctx) {
         autoPauseOnBlur: ctx.store.get('autoPauseOnBlur', false),
         pauseOnLock: ctx.store.get('pauseOnLock', true),
         hardwareAcceleration: ctx.store.get('hardwareAcceleration', true),
+        traktEnabled: ctx.store.get('traktEnabled', false),
+        traktClientId: ctx.store.get('traktClientId', ''),
+        traktClientSecret: ctx.store.get('traktClientSecret', ''),
         showDetailedStats: ctx.store.get('showDetailedStats', false),
         networkMetricsEnabled: ctx.store.get('networkMetricsEnabled', true),
         selectorHealthAlerts: ctx.store.get('selectorHealthAlerts', true),
@@ -404,6 +407,22 @@ module.exports = function setupSettingsHandlers(ctx) {
     const subtitleStyle = ctx.getService('subtitleStyle');
     if (!subtitleStyle) throw new Error('Subtitle style service unavailable');
     return await subtitleStyle.checkSelectorHealth();
+  });
+
+  registerHandle(ctx, ipcMain, 'trakt:status', async () => {
+    return ctx.getService('trakt')?.status() || null;
+  });
+
+  registerHandle(ctx, ipcMain, 'trakt:connect', async () => {
+    const trakt = ctx.getService('trakt');
+    if (!trakt) throw new Error('Trakt service unavailable');
+    return await trakt.beginDeviceAuth();
+  });
+
+  registerHandle(ctx, ipcMain, 'trakt:disconnect', async () => {
+    const trakt = ctx.getService('trakt');
+    if (!trakt) throw new Error('Trakt service unavailable');
+    return trakt.disconnect();
   });
 
   registerHandle(ctx, ipcMain, 'exit-safe-mode', async () => {

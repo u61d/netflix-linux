@@ -65,6 +65,7 @@ module.exports = function setupHistoryHandlers(ctx) {
       }
 
       ctx.getService('sleepTimer')?.onPlayerUpdate(payload);
+      ctx.getService('trakt')?.onPlayerUpdate(payload);
     } catch (error) {
       ctx.logger.error('player:update error:', error);
     }

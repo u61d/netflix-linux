@@ -12,6 +12,9 @@ export interface AppSettings {
   autoNextEpisode: boolean;
   autoPauseOnBlur: boolean;
   pauseOnLock: boolean;
+  traktEnabled: boolean;
+  traktClientId: string;
+  traktClientSecret: string;
   sessionRestoreEnabled: boolean;
 
   borderless: boolean;
