@@ -1,10 +1,13 @@
 const Store = require('electron-store');
 const { DEFAULTS } = require('../config/defaults');
 const Logger = require('./utils/logger');
+const ProfileScopedStore = require('./ProfileScopedStore');
 
 class AppContext {
   constructor() {
-    this.store = new Store({ name: 'settings', defaults: DEFAULTS });
+    // Wrapped so the per-profile settings resolve without every call site
+    // having to know about profiles.
+    this.store = new ProfileScopedStore(new Store({ name: 'settings', defaults: DEFAULTS }));
     this.logger = new Logger();
     this.logger.setLevel(this.store.get('debugMode', false) ? 'debug' : 'info');
     this.mainWindow = null;

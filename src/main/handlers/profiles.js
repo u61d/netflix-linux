@@ -1,6 +1,7 @@
 const { ipcMain } = require('electron');
 const ValidationService = require('../utils/validation');
 const { registerHandle } = require('../utils/ipcTrace');
+const { applyIntegrationSettings } = require('../utils/settingsEffects');
 
 module.exports = function setupProfilesHandlers(ctx) {
   const validator = new ValidationService();
@@ -101,6 +102,10 @@ module.exports = function setupProfilesHandlers(ctx) {
 
         await win.loadURL(profile.url || 'https://www.netflix.com/');
       }
+
+      // Settings follow the profile, and switching does not restart the app,
+      // so the integrations have to be brought into line by hand.
+      applyIntegrationSettings(ctx);
 
       ctx.logger.info(`Switched to profile: ${profile.name}`);
 
