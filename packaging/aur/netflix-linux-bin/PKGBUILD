@@ -1,0 +1,46 @@
+# Maintainer: u61d <https://github.com/u61d>
+# Repackages the release .deb; bump with scripts/update-aur.sh <version>
+
+pkgname=netflix-linux-bin
+_pkgname=netflix-linux
+pkgver=2.3.0
+pkgrel=1
+pkgdesc='Unofficial Netflix desktop client for Linux with DRM support, Discord RPC and MPRIS'
+arch=('x86_64')
+url='https://github.com/u61d/netflix-linux'
+license=('MIT')
+depends=('gtk3' 'nss' 'alsa-lib' 'xdg-utils')
+optdepends=('libappindicator-gtk3: tray icon on some desktops'
+            'discord: Discord Rich Presence')
+provides=("${_pkgname}")
+conflicts=("${_pkgname}")
+options=('!strip' '!debug')
+source=("${_pkgname}-${pkgver}.deb::${url}/releases/download/v${pkgver}/${_pkgname}_${pkgver}_amd64.deb"
+        "LICENSE-${pkgver}::https://raw.githubusercontent.com/u61d/netflix-linux/v${pkgver}/LICENSE")
+noextract=("${_pkgname}-${pkgver}.deb")
+sha256sums=('e223abb10638c61b7b3cb57efa23028f2348c4c22bc0ccd88af4592965c589de'
+            'e527c05b5196fae34fe2d129b2566b5ea941b84585fa282722b1e39b2f5c3cce')
+
+prepare() {
+  mkdir -p deb
+  bsdtar -xf "${_pkgname}-${pkgver}.deb" -C deb data.tar.xz
+  mkdir -p root
+  bsdtar -xf deb/data.tar.xz -C root
+}
+
+package() {
+  cp -a root/opt "${pkgdir}/"
+  install -Dm644 root/usr/share/applications/${_pkgname}.desktop \
+    "${pkgdir}/usr/share/applications/${_pkgname}.desktop"
+  install -Dm644 root/usr/share/icons/hicolor/256x256/apps/${_pkgname}.png \
+    "${pkgdir}/usr/share/icons/hicolor/256x256/apps/${_pkgname}.png"
+
+  # the .deb does this in postinst, which pacman never runs
+  install -dm755 "${pkgdir}/usr/bin"
+  ln -s /opt/Netflix/${_pkgname} "${pkgdir}/usr/bin/${_pkgname}"
+
+  # SUID is only for kernels without user namespaces
+  chmod 0755 "${pkgdir}/opt/Netflix/chrome-sandbox"
+
+  install -Dm644 "LICENSE-${pkgver}" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

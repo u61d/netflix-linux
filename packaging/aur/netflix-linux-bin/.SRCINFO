@@ -1,0 +1,24 @@
+pkgbase = netflix-linux-bin
+	pkgdesc = Unofficial Netflix desktop client for Linux with DRM support, Discord RPC and MPRIS
+	pkgver = 2.3.0
+	pkgrel = 1
+	url = https://github.com/u61d/netflix-linux
+	arch = x86_64
+	license = MIT
+	depends = gtk3
+	depends = nss
+	depends = alsa-lib
+	depends = xdg-utils
+	optdepends = libappindicator-gtk3: tray icon on some desktops
+	optdepends = discord: Discord Rich Presence
+	provides = netflix-linux
+	conflicts = netflix-linux
+	noextract = netflix-linux-2.3.0.deb
+	options = !strip
+	options = !debug
+	source = netflix-linux-2.3.0.deb::https://github.com/u61d/netflix-linux/releases/download/v2.3.0/netflix-linux_2.3.0_amd64.deb
+	source = LICENSE-2.3.0::https://raw.githubusercontent.com/u61d/netflix-linux/v2.3.0/LICENSE
+	sha256sums = e223abb10638c61b7b3cb57efa23028f2348c4c22bc0ccd88af4592965c589de
+	sha256sums = e527c05b5196fae34fe2d129b2566b5ea941b84585fa282722b1e39b2f5c3cce
+
+pkgname = netflix-linux-bin
