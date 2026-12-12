@@ -156,6 +156,16 @@ class MenuManager {
             accelerator: 'F7',
             click: () => playbackService?.cycleSpeed(-1),
           },
+          { type: 'separator' },
+          ...[this.ctx.getService('sleepTimer'), this.ctx.getService('videoFit')]
+            .filter(Boolean)
+            .map((service) => service.menuItem()),
+          {
+            label: store.get('keepScreenAwake', true)
+              ? '✓ Keep Screen Awake While Playing'
+              : 'Keep Screen Awake While Playing',
+            click: () => this.toggleKeepScreenAwake(),
+          },
         ],
       },
     ];
@@ -180,6 +190,13 @@ class MenuManager {
       priority: 'high',
     });
 
+    this.update();
+  }
+
+  toggleKeepScreenAwake() {
+    const enabled = !this.ctx.store.get('keepScreenAwake', true);
+    this.ctx.store.set('keepScreenAwake', enabled);
+    this.ctx.getService('screenWake')?.applySetting();
     this.update();
   }
 

@@ -297,4 +297,24 @@ describe('RpcManager', () => {
       expect(fields({ episode: 4, episodeTitle: '' }).state).toBe('E4');
     });
   });
+
+  describe('watch button', () => {
+    function sendActivity(url) {
+      const setActivity = jest.fn().mockResolvedValue(undefined);
+      mockClient.user = { setActivity };
+      manager.client = mockClient;
+      manager.applyActivity({ title: 'Dark', playing: true, position: 5, url });
+      return setActivity.mock.calls[0][0];
+    }
+
+    it('links the bare watch id', () => {
+      expect(sendActivity('https://www.netflix.com/watch/80100172?trackId=1').buttons).toEqual([
+        { label: 'Watch on Netflix', url: 'https://www.netflix.com/watch/80100172' },
+      ]);
+    });
+
+    it('adds none off a watch page', () => {
+      expect(sendActivity('https://www.netflix.com/browse').buttons).toBeUndefined();
+    });
+  });
 });

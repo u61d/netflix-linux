@@ -22,7 +22,7 @@ export interface IpcHandlers {
   'add-profile': (data: { id: string; name: string; url: string }) => Promise<boolean>;
   'delete-profile': (id: string) => Promise<boolean>;
   'switch-profile': (id: string) => Promise<boolean>;
-  
+
   'get-keybinds': () => Promise<Record<string, string>>;
   'save-keybinds': (keybinds: Record<string, string>) => Promise<boolean>;
   'reset-keybinds': () => Promise<boolean>;

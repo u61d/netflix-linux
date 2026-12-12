@@ -197,4 +197,12 @@ describe('PlaybackService', () => {
       expect(ctx.logger.error).toHaveBeenCalled();
     });
   });
+
+  // the sleep timer: getting focus back must not restart the episode
+  it('leaves a non-resumable pause alone on auto-resume', async () => {
+    mockWindow.webContents.executeJavaScript.mockResolvedValue({ status: 'paused' });
+    await service.pauseIfPlaying('sleep-timer', { resumable: false });
+
+    expect(await service.resumeIfAutoPaused('visibility-visible')).toBeNull();
+  });
 });

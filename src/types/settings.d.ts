@@ -1,5 +1,6 @@
 export interface AppSettings {
   discordEnabled: boolean;
+  discordShowWatchButton: boolean;
   discordClientId: string;
   rpcRetryMs: number;
   autoCheckUpdates: boolean;
@@ -12,6 +13,9 @@ export interface AppSettings {
   autoNextEpisode: boolean;
   autoPauseOnBlur: boolean;
   sessionRestoreEnabled: boolean;
+  keepScreenAwake: boolean;
+  videoFitMode: 'fit' | 'fill' | 'stretch';
+  videoZoom: number;
 
   borderless: boolean;
   alwaysOnTop: boolean;

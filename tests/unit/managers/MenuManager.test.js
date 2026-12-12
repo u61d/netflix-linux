@@ -375,4 +375,12 @@ describe('MenuManager', () => {
       expect(mockIpcMainEmit).toHaveBeenCalledWith('switch-profile-internal', null, 'kid');
     });
   });
+
+  it('toggles keep screen awake from the Playback menu', () => {
+    manager.update();
+    findItem(submenuFor('Playback'), '✓ Keep Screen Awake While Playing').click();
+
+    expect(storeOverrides.keepScreenAwake).toBe(false);
+    expect(findItem(submenuFor('Playback'), 'Keep Screen Awake While Playing')).toBeDefined();
+  });
 });

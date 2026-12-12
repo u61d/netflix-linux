@@ -66,6 +66,7 @@ class TrayManager {
           { label: '2.0x', click: () => playbackService?.setSpeed(2.0) },
         ],
       },
+      ...(this.ctx.getService('sleepTimer') ? [this.ctx.getService('sleepTimer').menuItem()] : []),
       { type: 'separator' },
       {
         label: store.get('autoSkipIntro') ? '✓ Auto-Skip Intro' : 'Auto-Skip Intro',

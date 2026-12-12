@@ -144,6 +144,10 @@
         <label for="discordEnabled">Enable Discord Rich Presence</label>
       </div>
       <div class="setting">
+        <input type="checkbox" id="discordShowWatchButton" />
+        <label for="discordShowWatchButton">Show a "Watch on Netflix" button on my status</label>
+      </div>
+      <div class="setting">
         <input type="checkbox" id="mprisEnabled" />
         <label for="mprisEnabled">Enable media key / system media controls (MPRIS)</label>
       </div>
@@ -255,6 +259,24 @@
           <option value="4">4.0x</option>
         </select>
       </div>
+      <div class="setting">
+        <input type="checkbox" id="keepScreenAwake" />
+        <label for="keepScreenAwake">Keep the screen awake while a title is playing</label>
+      </div>
+      <div class="row" style="margin-bottom: 8px">
+        <label for="videoFitMode" style="width: 120px">Video fit</label>
+        <select id="videoFitMode">
+          <option value="fit">Fit</option>
+          <option value="fill">Fill</option>
+          <option value="stretch">Stretch</option>
+        </select>
+      </div>
+      <div class="row" style="margin-bottom: 8px">
+        <label for="videoZoom" style="width: 120px">Video zoom</label>
+        <input type="range" id="videoZoom" min="100" max="200" step="1" style="flex: 1" />
+        <span id="videoZoomValue" style="width: 40px; text-align: right">100%</span>
+      </div>
+      <div class="hint">Fill crops the picture to cover the window, for ultrawide monitors.</div>
     </div>
 
     <div class="section">

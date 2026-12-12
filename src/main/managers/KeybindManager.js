@@ -135,6 +135,8 @@ class KeybindManager {
     const historyService = this.ctx.getService('history');
     const statsOverlay = this.ctx.getService('statsOverlay');
     const menuManager = this.ctx.getManager('menu');
+    const sleepTimer = this.ctx.getService('sleepTimer');
+    const videoFit = this.ctx.getService('videoFit');
 
     return {
       showStats: () => historyService?.showQuickStats(),
@@ -155,6 +157,9 @@ class KeybindManager {
       resetPlayback: () => playbackService?.reset(),
       toggleDetailedStats: () => statsOverlay?.toggle(),
       exportHistory: () => historyService?.export(),
+      sleepTimer: () => sleepTimer?.cycle(),
+      cycleVideoFit: () => videoFit?.cycleMode(),
+      cycleVideoZoom: () => videoFit?.cycleZoom(),
     };
   }
 

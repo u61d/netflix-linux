@@ -40,6 +40,8 @@ function loadSelectors() {
       player: {
         nextEpisode:
           '[data-uia="next-episode-seamless-button"], [data-uia="control-next"], button[aria-label="Next Episode"], button[title="Next Episode"]',
+        video: '.watch-video video, [data-uia="video-canvas"] video',
+        videoContainer: '.watch-video, [data-uia="video-canvas"]',
       },
     };
   }

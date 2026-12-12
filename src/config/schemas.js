@@ -136,6 +136,21 @@ const VALIDATION_SCHEMAS = {
   watchPartyDisplayName: {
     type: 'string',
   },
+  keepScreenAwake: {
+    type: 'boolean',
+  },
+  discordShowWatchButton: {
+    type: 'boolean',
+  },
+  videoFitMode: {
+    type: 'string',
+    enum: ['fit', 'fill', 'stretch'],
+  },
+  videoZoom: {
+    type: 'number',
+    min: 100,
+    max: 200,
+  },
 };
 
 module.exports = { VALIDATION_SCHEMAS };

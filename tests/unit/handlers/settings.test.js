@@ -110,6 +110,10 @@ describe('Settings Handlers', () => {
         uiTheme: 'netflix-red',
         reminderInterval: 60,
         subtitleFontSize: 'medium',
+        keepScreenAwake: true,
+        discordShowWatchButton: true,
+        videoFitMode: 'fit',
+        videoZoom: 100,
       });
     });
 
@@ -265,6 +269,23 @@ describe('Settings Handlers', () => {
 
         await update({ autoCheckUpdates: false });
         expect(services.update.applyChannelSettings).toHaveBeenCalledTimes(2);
+      });
+
+      it('reapplies the video fit when fit or zoom changes', async () => {
+        services.videoFit = { apply: jest.fn().mockResolvedValue(true) };
+
+        await update({ videoFitMode: 'fill' });
+        await update({ videoZoom: 133 });
+        await update({ videoZoom: 133 });
+
+        expect(services.videoFit.apply).toHaveBeenCalledTimes(2);
+        await expect(update({ videoZoom: 300 })).rejects.toThrow(/videoZoom/);
+      });
+
+      it('lets the wake lock react to keepScreenAwake', async () => {
+        services.screenWake = { applySetting: jest.fn() };
+        await update({ keepScreenAwake: false });
+        expect(services.screenWake.applySetting).toHaveBeenCalled();
       });
 
       it('reapplies subtitle styling when any subtitle setting changes', async () => {

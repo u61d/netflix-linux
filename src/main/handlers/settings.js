@@ -11,6 +11,10 @@ module.exports = function setupSettingsHandlers(ctx) {
       return {
         discordEnabled: ctx.store.get('discordEnabled', true),
         mprisEnabled: ctx.store.get('mprisEnabled', true),
+        discordShowWatchButton: ctx.store.get('discordShowWatchButton', true),
+        keepScreenAwake: ctx.store.get('keepScreenAwake', true),
+        videoFitMode: ctx.store.get('videoFitMode', 'fit'),
+        videoZoom: ctx.store.get('videoZoom', 100),
         autoCheckUpdates: ctx.store.get('autoCheckUpdates', true),
         updateChannel: ctx.store.get('updateChannel', 'stable'),
         playbackSpeed: ctx.store.get('playbackSpeed', 1.0),
@@ -117,6 +121,20 @@ module.exports = function setupSettingsHandlers(ctx) {
         } else {
           mprisManager?.stop();
         }
+      }
+
+      if (hasChanged('keepScreenAwake')) {
+        ctx.getService('screenWake')?.applySetting();
+      }
+
+      if (hasChanged('videoFitMode') || hasChanged('videoZoom')) {
+        await ctx.getService('videoFit')?.apply();
+        ctx.getManager('menu')?.update();
+      }
+
+      if (hasChanged('discordShowWatchButton')) {
+        const rpcManager = ctx.getManager('rpc');
+        if (rpcManager) rpcManager.lastSentActivity = null;
       }
 
       if (hasChanged('showDetailedStats')) {

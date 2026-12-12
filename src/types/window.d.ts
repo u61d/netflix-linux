@@ -1,6 +1,5 @@
 declare global {
   interface Window {
-    
     electronAPI?: {
       showStats: () => void;
       showWatchHistory: () => void;

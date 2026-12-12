@@ -36,6 +36,10 @@ async function withLoading(button, task, loadingLabel) {
   }
 }
 
+function updateVideoZoomLabel() {
+  $('videoZoomValue').textContent = `${$('videoZoom').value}%`;
+}
+
 function hideStatus() {
   const el = $('statusMessage');
   el.style.display = 'none';
@@ -104,6 +108,7 @@ async function loadSettings() {
 
   setChecked('discordEnabled', s.discordEnabled);
   setChecked('mprisEnabled', s.mprisEnabled);
+  setChecked('discordShowWatchButton', s.discordShowWatchButton ?? true);
   setChecked('notificationsEnabled', s.notificationsEnabled);
   setChecked('quietMode', s.quietMode);
 
@@ -120,6 +125,10 @@ async function loadSettings() {
 
   setChecked('autoPauseOnBlur', s.autoPauseOnBlur);
   setValue('playbackSpeed', String(s.playbackSpeed ?? '1'));
+  setChecked('keepScreenAwake', s.keepScreenAwake ?? true);
+  setValue('videoFitMode', s.videoFitMode, 'fit');
+  setValue('videoZoom', s.videoZoom, 100);
+  updateVideoZoomLabel();
 
   setChecked('subtitleCustomizationEnabled', s.subtitleCustomizationEnabled);
   setValue('subtitleFontSize', s.subtitleFontSize, 'medium');
@@ -171,6 +180,7 @@ async function saveSettings() {
     const updates = {
       discordEnabled: $('discordEnabled').checked,
       mprisEnabled: $('mprisEnabled').checked,
+      discordShowWatchButton: $('discordShowWatchButton').checked,
       notificationsEnabled: $('notificationsEnabled').checked,
       quietMode: $('quietMode').checked,
 
@@ -187,6 +197,9 @@ async function saveSettings() {
 
       autoPauseOnBlur: $('autoPauseOnBlur').checked,
       playbackSpeed: Number.parseFloat($('playbackSpeed').value),
+      keepScreenAwake: $('keepScreenAwake').checked,
+      videoFitMode: $('videoFitMode').value,
+      videoZoom: Number.parseInt($('videoZoom').value, 10),
 
       subtitleCustomizationEnabled: $('subtitleCustomizationEnabled').checked,
       subtitleFontSize: $('subtitleFontSize').value,
@@ -479,6 +492,8 @@ function bindEvents() {
 
   $('restoreSessionNowBtn').addEventListener('click', restoreSessionNow);
   $('exitSafeModeBtn').addEventListener('click', clearSafeModeState);
+
+  $('videoZoom').addEventListener('input', updateVideoZoomLabel);
 
   $('reapplySubtitleBtn').addEventListener('click', reapplySubtitleStyle);
   $('checkSubtitleSelectorsBtn').addEventListener('click', checkSubtitleSelectors);

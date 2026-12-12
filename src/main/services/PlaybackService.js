@@ -374,7 +374,7 @@ class PlaybackService {
     }
   }
 
-  async pauseIfPlaying(reason = 'auto') {
+  async pauseIfPlaying(reason = 'auto', { resumable = true } = {}) {
     const win = this.ctx.getMainWindow();
     if (!win) return null;
 
@@ -391,7 +391,7 @@ class PlaybackService {
     try {
       const result = await win.webContents.executeJavaScript(script, true);
       if (result?.status === 'paused') {
-        this.autoPaused = true;
+        this.autoPaused = resumable;
         this.ctx.logger.debug(`Auto-paused playback (${reason})`);
       }
       return result;

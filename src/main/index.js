@@ -15,6 +15,9 @@ const PlaybackService = require('./services/PlaybackService');
 const WatchHistoryService = require('./services/WatchHistoryService');
 const SubtitleStyleService = require('./services/SubtitleStyleService');
 const WatchPartyService = require('./services/WatchPartyService');
+const SleepTimer = require('./services/SleepTimer');
+const ScreenWakeLock = require('./services/ScreenWakeLock');
+const VideoFitService = require('./services/VideoFitService');
 
 if (process.platform === 'linux') {
   app.commandLine.appendSwitch('no-sandbox');
@@ -174,6 +177,9 @@ async function initializeApp() {
   const updateService = new UpdateService(ctx);
   const subtitleStyleService = new SubtitleStyleService(ctx);
   const watchPartyService = new WatchPartyService(ctx);
+  const sleepTimer = new SleepTimer(ctx);
+  const screenWake = new ScreenWakeLock(ctx);
+  const videoFit = new VideoFitService(ctx);
 
   ctx.registerService('autoSkipper', autoSkipper);
   ctx.registerService('statsOverlay', statsOverlay);
@@ -184,6 +190,9 @@ async function initializeApp() {
   ctx.registerService('update', updateService);
   ctx.registerService('subtitleStyle', subtitleStyleService);
   ctx.registerService('watchParty', watchPartyService);
+  ctx.registerService('sleepTimer', sleepTimer);
+  ctx.registerService('screenWake', screenWake);
+  ctx.registerService('videoFit', videoFit);
 
   const mainWindow = windowManager.createMainWindow();
   ctx.setMainWindow(mainWindow);
@@ -191,6 +200,7 @@ async function initializeApp() {
 
   mainWindow.webContents.on('did-finish-load', () => {
     subtitleStyleService.apply();
+    videoFit.apply();
   });
 
   setupIpcHandlers(ctx);
@@ -269,6 +279,8 @@ app.on('will-quit', async (event) => {
     if (autoSkipper) autoSkipper.stop();
     if (statsOverlay) statsOverlay.stop();
     if (healthReminder) healthReminder.stop();
+    ctx.getService('sleepTimer')?.cleanup();
+    ctx.getService('screenWake')?.cleanup();
 
     const rpcManager = ctx.getManager('rpc');
     const keybindManager = ctx.getManager('keybind');

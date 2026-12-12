@@ -52,6 +52,9 @@ function init() {
     resetPlayback: 'Reset All Playback',
     toggleDetailedStats: 'Toggle Stats Overlay',
     exportHistory: 'Export Watch History',
+    sleepTimer: 'Cycle Sleep Timer',
+    cycleVideoFit: 'Cycle Video Fit (Fit/Fill/Stretch)',
+    cycleVideoZoom: 'Cycle Video Zoom',
   };
 
   let keybinds = {};

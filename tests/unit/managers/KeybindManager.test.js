@@ -116,6 +116,22 @@ describe('KeybindManager', () => {
     });
   });
 
+  it('routes the sleep timer and video fit keybinds', () => {
+    const sleepTimer = { cycle: jest.fn() };
+    const videoFit = { cycleMode: jest.fn(), cycleZoom: jest.fn() };
+    const base = ctx.getService.getMockImplementation();
+    ctx.getService.mockImplementation((name) => ({ sleepTimer, videoFit })[name] || base(name));
+
+    const actions = manager.getActions();
+    actions.sleepTimer();
+    actions.cycleVideoFit();
+    actions.cycleVideoZoom();
+
+    expect(sleepTimer.cycle).toHaveBeenCalled();
+    expect(videoFit.cycleMode).toHaveBeenCalled();
+    expect(videoFit.cycleZoom).toHaveBeenCalled();
+  });
+
   describe('cleanup', () => {
     it('should unregister all on cleanup', () => {
       globalShortcut.register.mockReturnValue(true);

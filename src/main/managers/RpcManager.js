@@ -2,6 +2,7 @@ const { Client } = require('@xhayper/discord-rpc');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { publicWatchUrl } = require('../../shared/watchUrl');
 
 class RpcManager {
   constructor(ctx) {
@@ -399,6 +400,9 @@ class RpcManager {
       instance: false,
     };
 
+    const buttons = this.buildButtons(player);
+    if (buttons) activity.buttons = buttons;
+
     // add timestamp if playing
     if (isPlaying && Number.isFinite(player.position)) {
       const start = this.resolveActivityTimestamp(player, details, state);
@@ -412,6 +416,14 @@ class RpcManager {
 
     this.lastSentActivity = this.buildActivitySignature(player, activityFields);
     this.client.user.setActivity(activity).catch(() => {});
+  }
+
+  // Discord hides your own buttons from you; only others see this
+  buildButtons(player) {
+    if (!this.ctx.store.get('discordShowWatchButton', true)) return null;
+    const url = publicWatchUrl(player?.url);
+    if (!url) return null;
+    return [{ label: 'Watch on Netflix', url }];
   }
 
   normalizeText(value) {

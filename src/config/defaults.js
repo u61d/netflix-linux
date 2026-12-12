@@ -31,11 +31,15 @@ const DEFAULT_KEYBINDS = {
   pictureInPicture: 'F9',
   toggleDetailedStats: 'Ctrl+Shift+D',
   exportHistory: 'Ctrl+Shift+E',
+  sleepTimer: 'Ctrl+Alt+Z',
+  cycleVideoFit: 'Ctrl+Alt+F',
+  cycleVideoZoom: 'Ctrl+Alt+=',
 };
 
 const DEFAULTS = {
   discordEnabled: true,
   mprisEnabled: true,
+  discordShowWatchButton: true,
   discordClientId: '1437240728987369513',
   rpcRetryMs: 7000,
   autoCheckUpdates: true,
@@ -48,6 +52,9 @@ const DEFAULTS = {
   autoNextEpisode: false,
   autoPauseOnBlur: false,
   sessionRestoreEnabled: true,
+  keepScreenAwake: true,
+  videoFitMode: 'fit',
+  videoZoom: 100,
 
   borderless: env.isTilingWM(),
   alwaysOnTop: false,
