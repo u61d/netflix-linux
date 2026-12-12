@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [2.4.0]
+
+### Added
+
+- Sleep timer: pause after 15–90 minutes, at the end of this episode, or after 2 episodes. In the Playback menu and the tray, or `Ctrl+Alt+Z` to cycle through. The pause isn't undone by pause-on-blur resuming when the window gets focus back.
+- The screen stays awake while a title is playing. Chromium only did this for fullscreen video, and not reliably on Wayland. Toggle in Settings → Playback.
+- Video fit for ultrawide monitors: Fit, Fill (crop) or Stretch, plus 100–200% zoom for films with the black bars baked in. Settings → Playback, Playback → Video Fit, `Ctrl+Alt+F` and `Ctrl+Alt+=`.
+- "Watch on Netflix" button on the Discord status, linking the bare `/watch/` id. Discord only shows it to other people.
+- AUR package `netflix-linux-bin` in `packaging/aur/`.
+
 ## [2.3.0] - 2026-10-30
 
 ### Added

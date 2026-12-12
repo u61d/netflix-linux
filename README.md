@@ -3,7 +3,7 @@
 Unofficial Netflix desktop client for Linux with DRM support, Discord Rich Presence, and playback features.
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Version](https://img.shields.io/badge/version-2.2.0-green.svg)
+![Version](https://img.shields.io/badge/version-2.4.0-green.svg)
 ![GitHub stars](https://img.shields.io/github/stars/u61d/netflix-linux?style=flat)
 ![GitHub issues](https://img.shields.io/github/issues/u61d/netflix-linux?style=flat)
 ![GitHub downloads](https://img.shields.io/github/downloads/u61d/netflix-linux/total?style=flat)
@@ -15,7 +15,7 @@ Netflix doesn't have a proper Linux desktop app. This fixes that.
 **Features:**
 
 - Full DRM support via Widevine
-- Discord Rich Presence
+- Discord Rich Presence (with a "Watch on Netflix" button)
 - Multi-profile support (different accounts, separate sessions)
 - Watch history with CSV/JSON/TXT export
 - Auto-skip intros, recaps, credits
@@ -24,6 +24,9 @@ Netflix doesn't have a proper Linux desktop app. This fixes that.
 - Screenshot capture (F12)
 - Picture-in-Picture mode
 - Speed controls (0.25x to 4x)
+- Sleep timer
+- Keeps the screen awake while playing
+- Video fit for ultrawide monitors (fill, stretch, zoom)
 - Session restore on startup
 - Auto-pause on focus loss (workspace-aware on Hyprland)
 - Health reminders
@@ -72,7 +75,13 @@ chmod +x Netflix-*.AppImage
 ./Netflix-*.AppImage
 ```
 
-**Arch/Manjaro**:
+**Arch/Manjaro** (AUR):
+
+```bash
+yay -S netflix-linux-bin
+```
+
+or the package from the release page:
 
 ```bash
 sudo pacman -U netflix-linux-*.pacman
@@ -119,6 +128,9 @@ npm run build:deb          # Debian package
 | `F9`           | Picture-in-Picture         |
 | `F6/F7/F8`     | Speed controls             |
 | `Ctrl+Shift+T` | Always on top              |
+| `Ctrl+Alt+Z`   | Cycle sleep timer          |
+| `Ctrl+Alt+F`   | Cycle video fit            |
+| `Ctrl+Alt+=`   | Cycle video zoom           |
 | `Ctrl+Q`       | Quit                       |
 
 All shortcuts are customizable.
