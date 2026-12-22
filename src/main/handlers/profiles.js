@@ -1,10 +1,22 @@
 const { ipcMain } = require('electron');
 const ValidationService = require('../utils/validation');
-const { registerHandle } = require('../utils/ipcTrace');
+const { registerHandle, registerOn } = require('../utils/ipcTrace');
 const { applyIntegrationSettings } = require('../utils/settingsEffects');
 
 module.exports = function setupProfilesHandlers(ctx) {
   const validator = new ValidationService();
+
+  function activateProfile(id) {
+    // both of these need the old window
+    ctx.getService('history')?.cleanup();
+    ctx.getService('statsOverlay')?.stop();
+
+    ctx.store.set('currentProfile', id);
+    ctx.getManager('window')?.replaceMainWindow();
+
+    // settings are per profile, so rpc/mpris/etc might need to start or stop
+    applyIntegrationSettings(ctx);
+  }
 
   registerHandle(ctx, ipcMain, 'get-profiles', async () => {
     try {
@@ -59,7 +71,7 @@ module.exports = function setupProfilesHandlers(ctx) {
 
       const current = ctx.store.get('currentProfile');
       if (current === safeId) {
-        ctx.store.set('currentProfile', 'default');
+        activateProfile('default');
       }
 
       ctx.logger.info(`Deleted profile: ${safeId}`);
@@ -70,7 +82,7 @@ module.exports = function setupProfilesHandlers(ctx) {
     }
   });
 
-  registerHandle(ctx, ipcMain, 'switch-profile', async (_event, id) => {
+  const switchProfile = async (_event, id) => {
     try {
       const safeId = validator.sanitizeString(id);
       const profiles = ctx.store.get('profiles', {});
@@ -89,23 +101,7 @@ module.exports = function setupProfilesHandlers(ctx) {
         return true;
       }
 
-      ctx.store.set('currentProfile', safeId);
-
-      const win = ctx.getMainWindow();
-      if (win && !win.isDestroyed()) {
-        await win.loadURL(profile.url || 'https://www.netflix.com/');
-
-        const session = win.webContents.session;
-        await session.clearStorageData({
-          storages: ['cookies', 'localstorage'],
-        });
-
-        await win.loadURL(profile.url || 'https://www.netflix.com/');
-      }
-
-      // Settings follow the profile, and switching does not restart the app,
-      // so the integrations have to be brought into line by hand.
-      applyIntegrationSettings(ctx);
+      activateProfile(safeId);
 
       ctx.logger.info(`Switched to profile: ${profile.name}`);
 
@@ -122,7 +118,11 @@ module.exports = function setupProfilesHandlers(ctx) {
       ctx.logger.error('switch-profile error:', error);
       throw error;
     }
-  });
+  };
+
+  registerHandle(ctx, ipcMain, 'switch-profile', switchProfile);
+  // sent by the Profiles menu
+  registerOn(ctx, ipcMain, 'switch-profile-internal', switchProfile);
 
   ctx.logger.debug('Profiles handlers registered');
 };

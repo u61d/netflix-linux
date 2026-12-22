@@ -91,6 +91,8 @@ describe('WindowManager', () => {
         debug: jest.fn(),
       },
       getService: jest.fn(),
+      getManager: jest.fn(),
+      setMainWindow: jest.fn(),
     };
 
     manager = new WindowManager(ctx);
@@ -180,6 +182,57 @@ describe('WindowManager', () => {
           titleBarStyle: 'hidden',
         })
       );
+    });
+  });
+
+  describe('replaceMainWindow', () => {
+    it('swaps in a window on the current profile without touching the old session', () => {
+      const child = { isDestroyed: () => false, setParentWindow: jest.fn() };
+      const closed = { isDestroyed: () => true, setParentWindow: jest.fn() };
+      const old = { isDestroyed: () => false, destroy: jest.fn() };
+      const keybinds = { registerWindowShortcuts: jest.fn() };
+      ctx.getManager.mockReturnValue(keybinds);
+      manager.windows.set('main', old);
+      manager.windows.set('profiles', child);
+      manager.windows.set('queue', closed);
+
+      ctx.store.get.mockImplementation((key, fallback) => {
+        if (key === 'currentProfile') return 'work';
+        if (key === 'profiles') {
+          return { work: { name: 'Work', url: 'https://www.netflix.com/', partition: 'persist:work' } };
+        }
+        return fallback;
+      });
+
+      expect(manager.replaceMainWindow()).toBe(mockWindow);
+
+      expect(BrowserWindow).toHaveBeenCalledWith(
+        expect.objectContaining({
+          webPreferences: expect.objectContaining({ partition: 'persist:work' }),
+        })
+      );
+      expect(manager.getWindow('main')).toBe(mockWindow);
+      expect(ctx.setMainWindow).toHaveBeenCalledWith(mockWindow);
+      expect(keybinds.registerWindowShortcuts).toHaveBeenCalled();
+      expect(closed.setParentWindow).not.toHaveBeenCalled();
+      expect(mockSession.clearStorageData).not.toHaveBeenCalled();
+
+      // has to happen before the old one is destroyed
+      expect(child.setParentWindow).toHaveBeenCalledWith(mockWindow);
+      expect(child.setParentWindow.mock.invocationCallOrder[0]).toBeLessThan(
+        old.destroy.mock.invocationCallOrder[0]
+      );
+    });
+
+    it('does not start the new window minimized', () => {
+      ctx.store.get.mockImplementation((key, fallback) =>
+        key === 'startMinimized' ? true : fallback
+      );
+      manager.replaceMainWindow();
+      mockWindow.once.mock.calls.find(([event]) => event === 'ready-to-show')[1]();
+
+      expect(mockWindow.show).toHaveBeenCalled();
+      expect(mockWindow.minimize).not.toHaveBeenCalled();
     });
   });
 

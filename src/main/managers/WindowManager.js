@@ -7,7 +7,6 @@ class WindowManager {
     this.ctx = ctx;
     this.windows = new Map();
     this.windowStates = new Map();
-    this.hyprlandPoller = null;
     this.hyprlandState = {
       lastVisible: true,
       windowPid: null,
@@ -15,8 +14,9 @@ class WindowManager {
     };
   }
 
-  createMainWindow() {
+  createMainWindow({ startMinimized } = {}) {
     const { store, logger } = this.ctx;
+    const minimize = startMinimized ?? store.get('startMinimized');
 
     const pendingSwitch = store.get('pendingProfileSwitch');
     if (pendingSwitch) {
@@ -71,7 +71,7 @@ class WindowManager {
 
     win.once('ready-to-show', () => {
       win.show();
-      if (store.get('startMinimized')) {
+      if (minimize) {
         win.minimize();
       }
     });
@@ -81,6 +81,10 @@ class WindowManager {
 
     win.webContents.once('did-finish-load', () => {
       logger.info(`Loaded profile "${currentProfile.name}" at ${url}`);
+    });
+
+    win.webContents.on('did-finish-load', () => {
+      this.ctx.getService('subtitleStyle')?.apply();
     });
 
     win.webContents.on('did-fail-load', (event, errorCode, errorDescription, validatedURL) => {
@@ -111,6 +115,22 @@ class WindowManager {
 
     this.windows.set('main', win);
     return win;
+  }
+
+  // electron can't change a window's session, so switching profile needs a new one
+  replaceMainWindow() {
+    const previous = this.getWindow('main');
+    const next = this.createMainWindow({ startMinimized: false });
+    this.ctx.setMainWindow(next);
+    this.ctx.getManager('keybind')?.registerWindowShortcuts();
+
+    // or they'd close along with the old window
+    for (const [name, win] of this.windows) {
+      if (name !== 'main' && !win.isDestroyed()) win.setParentWindow(next);
+    }
+
+    previous?.destroy();
+    return next;
   }
 
   createSettingsWindow() {
@@ -412,8 +432,6 @@ class WindowManager {
     updatePid();
     win.webContents.on('did-finish-load', updatePid);
 
-    if (this.hyprlandPoller) return;
-
     const poll = async () => {
       if (win.isDestroyed()) return;
       if (!this.ctx.store.get('autoPauseOnBlur', false)) return;
@@ -453,11 +471,8 @@ class WindowManager {
       }
     };
 
-    this.hyprlandPoller = setInterval(poll, 2000);
-    win.on('closed', () => {
-      clearInterval(this.hyprlandPoller);
-      this.hyprlandPoller = null;
-    });
+    const poller = setInterval(poll, 2000);
+    win.on('closed', () => clearInterval(poller));
   }
 }
 
