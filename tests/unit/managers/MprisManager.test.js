@@ -451,7 +451,7 @@ describe('MprisManager', () => {
 
     it('stop calls pauseIfPlaying', async () => {
       await handlerFor('stop')();
-      expect(playbackService.pauseIfPlaying).toHaveBeenCalledWith('mpris');
+      expect(playbackService.pauseIfPlaying).toHaveBeenCalledWith('mpris', { resumable: false });
     });
 
     it('next advances to the next episode', async () => {

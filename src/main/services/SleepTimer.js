@@ -1,4 +1,5 @@
 const NotificationService = require('../utils/notifications');
+const { isDifferentVideo, isGenericTitle, isWatchUrl } = require('../../shared/mediaMetadata');
 
 // How close to the end counts as "this episode is over". Netflix cuts to the
 // next-episode card before the video technically ends, and durations drift by
@@ -19,7 +20,7 @@ class SleepTimer {
     this.timer = null;
     this.endsAt = null;
     this.stopAfterEpisode = false;
-    this.armedForKey = null;
+    this.armedFor = null;
     this.notifier = new NotificationService(ctx);
   }
 
@@ -35,15 +36,11 @@ class SleepTimer {
     return this.status();
   }
 
-  /**
-   * Arms the episode mode. The episode playing when this is called is the one
-   * it waits for, so starting it near the end of an episode does not trip on
-   * the one after.
-   */
-  armStopAfterEpisode(key = null) {
+  // the next player update decides which episode we're waiting on
+  armStopAfterEpisode() {
     this.cancelTimer();
     this.stopAfterEpisode = true;
-    this.armedForKey = key;
+    this.armedFor = null;
     this.ctx.logger.info('Sleep timer armed: stopping after this episode');
 
     return this.status();
@@ -52,7 +49,7 @@ class SleepTimer {
   cancel() {
     this.cancelTimer();
     this.stopAfterEpisode = false;
-    this.armedForKey = null;
+    this.armedFor = null;
     return this.status();
   }
 
@@ -73,20 +70,15 @@ class SleepTimer {
 
   /** Fed from the renderer's player:update. */
   onPlayerUpdate(player) {
-    if (!this.stopAfterEpisode || !player) return;
+    if (!this.stopAfterEpisode || !player || !isWatchUrl(player.url)) return;
 
-    const key = this.episodeKey(player);
-    if (this.armedForKey === null) {
-      this.armedForKey = key;
+    if (this.armedFor && isDifferentVideo(this.armedFor, player)) {
+      // next episode started. can't pause it until it's actually playing
+      if (player.playing) this.fire('next episode started');
       return;
     }
 
-    // Netflix rolled into the next episode on its own, which is the thing we
-    // were waiting to prevent going any further than.
-    if (key !== this.armedForKey) {
-      this.fire('next episode started');
-      return;
-    }
+    this.armedFor = this.fillIn(this.armedFor, player);
 
     const { position, duration } = player;
     if (!Number.isFinite(position) || !Number.isFinite(duration) || duration <= 0) return;
@@ -95,16 +87,20 @@ class SleepTimer {
     }
   }
 
-  episodeKey(player) {
-    return [player.title || '', player.season ?? '', player.episode ?? '', player.url || ''].join(
-      '|'
-    );
+  // title and episode often show up a bit late
+  fillIn(known, player) {
+    return {
+      url: player.url,
+      title: isGenericTitle(player.title) ? known?.title : player.title,
+      season: player.season ?? known?.season,
+      episode: player.episode ?? known?.episode,
+    };
   }
 
   fire(reason) {
     this.cancel();
     this.ctx.logger.info(`Sleep timer stopping playback (${reason})`);
-    this.ctx.getService('playback')?.pauseIfPlaying('sleep-timer');
+    this.ctx.getService('playback')?.pauseIfPlaying('sleep-timer', { resumable: false });
     this.notifier.notify({
       title: 'Sleep timer',
       body: `Playback paused (${reason})`,

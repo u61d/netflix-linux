@@ -1,6 +1,8 @@
 const {
   buildMetadata,
+  createTrackMemory,
   formatEpisodeLabel,
+  isDifferentVideo,
   isEpisode,
   isGenericTitle,
   isSeasonEpisodeMarker,
@@ -15,6 +17,48 @@ const {
 } = require('../../../src/shared/mediaMetadata');
 
 describe('mediaMetadata', () => {
+  describe('createTrackMemory', () => {
+    const url = 'https://www.netflix.com/watch/1';
+    const lupin = { show: 'Lupin', episodeTitle: 'Chapter 3', season: null, episode: 3 };
+    const nothing = { show: '', episodeTitle: '', season: null, episode: null };
+
+    it('keeps the track once the controls hide', () => {
+      const remember = createTrackMemory();
+      expect(remember(url, lupin)).toEqual(lupin);
+      expect(remember(`${url}?t=5`, nothing)).toEqual(lupin);
+    });
+
+    it('forgets it for a different video or on leaving the player', () => {
+      const remember = createTrackMemory();
+      remember(url, lupin);
+      expect(remember('https://www.netflix.com/watch/2', nothing)).toEqual(nothing);
+
+      remember(url, lupin);
+      expect(remember('https://www.netflix.com/browse', nothing)).toEqual(nothing);
+      expect(remember(url, nothing)).toEqual(nothing);
+    });
+  });
+
+  describe('isDifferentVideo', () => {
+    const base = { url: 'https://www.netflix.com/watch/1', title: 'Lupin', season: 1, episode: 3 };
+
+    it.each([
+      ['address', { url: 'https://www.netflix.com/watch/2' }],
+      ['title', { title: 'Dark' }],
+      ['season', { season: 2 }],
+      ['episode', { episode: 4 }],
+    ])('goes by the %s', (_name, change) => {
+      expect(isDifferentVideo(base, { ...base, ...change })).toBe(true);
+    });
+
+    it('treats a missing field as unknown, not as a difference', () => {
+      expect(isDifferentVideo(base, { ...base, url: `${base.url}?t=5` })).toBe(false);
+      expect(
+        isDifferentVideo(base, { url: base.url, title: 'Netflix', season: null, episode: null })
+      ).toBe(false);
+    });
+  });
+
   describe('parseSeasonEpisode', () => {
     it.each([
       ['S2:E5', 2, 5],

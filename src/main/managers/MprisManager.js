@@ -8,8 +8,10 @@ const { isBenignDbusStreamError } = require('../utils/errorFilters');
 const {
   buildMetadata,
   isEpisode,
+  isWatchUrl,
   mergeTrack,
   resolveTrack,
+  watchKey,
 } = require('../../shared/mediaMetadata');
 
 // same clamp as PlaybackService, so a client can't pick a rate we'd reject
@@ -42,23 +44,6 @@ function externalIconPath() {
   if (!app.isPackaged) return ASSETS.icon; // dev mode: no asar involved at all
   const candidate = path.join(process.resourcesPath, 'assets', 'icons', 'icon.png');
   return fs.existsSync(candidate) ? candidate : null;
-}
-
-function isWatchUrl(url) {
-  try {
-    return new URL(url).pathname.startsWith('/watch/');
-  } catch {
-    return false;
-  }
-}
-
-// /watch/81234567 identifies the video; query params come and go.
-function watchKey(url) {
-  try {
-    return new URL(url).pathname;
-  } catch {
-    return url || '';
-  }
 }
 
 // dbus-next errors aren't always Error instances; some are plain objects or
@@ -257,7 +242,7 @@ class MprisManager {
 
     this.player.on(
       'stop',
-      guard('stop', () => playback()?.pauseIfPlaying('mpris'))
+      guard('stop', () => playback()?.pauseIfPlaying('mpris', { resumable: false }))
     );
 
     this.player.on(

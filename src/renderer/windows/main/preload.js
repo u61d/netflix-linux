@@ -1,5 +1,5 @@
 const { ipcRenderer } = require('electron');
-const { readTrack } = require('../../../shared/mediaMetadata');
+const { createTrackMemory, readTrack } = require('../../../shared/mediaMetadata');
 const { TITLE_SELECTORS, META_SELECTORS } = require('../../../config/selectors');
 
 let lastPlayerState = null;
@@ -8,6 +8,9 @@ const MAX_ERRORS = 10;
 let lastVisibilityState = document.visibilityState;
 const QUEUE_BUTTON_ATTR = 'data-netflix-linux-queue-button';
 let queueButtonObserver = null;
+
+// netflix removes the title when the controls hide, so hang on to it
+const rememberTrack = createTrackMemory();
 
 const notifyAutoPause = (reason) => {
   ipcRenderer.send('playback:auto-pause', reason);
@@ -30,7 +33,10 @@ window.addEventListener('DOMContentLoaded', () => {
       const video = document.querySelector('video');
       if (!video) return;
 
-      const track = readTrack(document, TITLE_SELECTORS, META_SELECTORS.videoMeta);
+      const track = rememberTrack(
+        window.location.href,
+        readTrack(document, TITLE_SELECTORS, META_SELECTORS.videoMeta)
+      );
 
       const playerState = {
         title: track.show || document.title,

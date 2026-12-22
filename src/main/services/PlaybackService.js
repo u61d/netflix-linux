@@ -374,7 +374,10 @@ class PlaybackService {
     }
   }
 
-  async pauseIfPlaying(reason = 'auto') {
+  // resumable: false = stay paused, even after unlocking or refocusing (sleep timer etc)
+  async pauseIfPlaying(reason = 'auto', { resumable = true } = {}) {
+    if (!resumable) this.autoPaused = false;
+
     const win = this.ctx.getMainWindow();
     if (!win) return null;
 
@@ -391,7 +394,7 @@ class PlaybackService {
     try {
       const result = await win.webContents.executeJavaScript(script, true);
       if (result?.status === 'paused') {
-        this.autoPaused = true;
+        this.autoPaused = resumable;
         this.ctx.logger.debug(`Auto-paused playback (${reason})`);
       }
       return result;

@@ -365,6 +365,53 @@ function mergeTrack(previous, current) {
   };
 }
 
+// anything else with a video on it is just a trailer
+function isWatchUrl(url) {
+  try {
+    return new URL(url).pathname.startsWith('/watch/');
+  } catch {
+    return false;
+  }
+}
+
+// /watch/81234567 identifies the video; query params come and go.
+function watchKey(url) {
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return url || '';
+  }
+}
+
+// mergeTrack, but it keeps the last track itself until the video changes
+function createTrackMemory() {
+  let key = null;
+  let known = null;
+
+  return (url, current) => {
+    const nextKey = isWatchUrl(url) ? watchKey(url) : null;
+    if (nextKey !== key) {
+      key = nextKey;
+      known = null;
+    }
+    if (!key) return current;
+
+    known = mergeTrack(known, current);
+    return known;
+  };
+}
+
+// only compares what both sides have, missing info doesn't mean it changed
+function isDifferentVideo(a, b) {
+  if (isWatchUrl(a.url) && isWatchUrl(b.url) && watchKey(a.url) !== watchKey(b.url)) return true;
+  if (!isGenericTitle(a.title) && !isGenericTitle(b.title) && !sameText(a.title, b.title)) {
+    return true;
+  }
+
+  const differs = (x, y) => Number.isInteger(x) && Number.isInteger(y) && x !== y;
+  return differs(a.season, b.season) || differs(a.episode, b.episode);
+}
+
 /** "S2:E5", "S2", "E5" — whatever is known. */
 function formatEpisodeLabel(track) {
   const parts = [];
@@ -419,10 +466,13 @@ function buildMetadata(track, options = {}) {
 
 module.exports = {
   buildMetadata,
+  createTrackMemory,
   formatEpisodeLabel,
+  isDifferentVideo,
   isEpisode,
   isGenericTitle,
   isSeasonEpisodeMarker,
+  isWatchUrl,
   mergeTrack,
   normalizeText,
   parseSeasonEpisode,
@@ -432,4 +482,5 @@ module.exports = {
   separateMarkers,
   splitShowAndEpisode,
   stripNetflixSuffix,
+  watchKey,
 };

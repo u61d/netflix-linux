@@ -47,7 +47,7 @@ describe('SleepTimer', () => {
 
       jest.advanceTimersByTime(30 * 60000);
 
-      expect(playback.pauseIfPlaying).toHaveBeenCalledWith('sleep-timer');
+      expect(playback.pauseIfPlaying).toHaveBeenCalledWith('sleep-timer', { resumable: false });
       expect(mockNotify).toHaveBeenCalledWith(
         expect.objectContaining({ title: 'Sleep timer', priority: 'high' })
       );
@@ -114,7 +114,7 @@ describe('SleepTimer', () => {
       timer.onPlayerUpdate(playing({ position: 100 }));
       timer.onPlayerUpdate(playing({ position: 2997 }));
 
-      expect(playback.pauseIfPlaying).toHaveBeenCalledWith('sleep-timer');
+      expect(playback.pauseIfPlaying).toHaveBeenCalledWith('sleep-timer', { resumable: false });
     });
 
     // the episode playing when it was armed is the one it waits for
@@ -123,7 +123,58 @@ describe('SleepTimer', () => {
       timer.onPlayerUpdate(playing({ episode: 3 }));
       timer.onPlayerUpdate(playing({ episode: 4, position: 10 }));
 
-      expect(playback.pauseIfPlaying).toHaveBeenCalledWith('sleep-timer');
+      expect(playback.pauseIfPlaying).toHaveBeenCalledWith('sleep-timer', { resumable: false });
+    });
+
+    it('recognises the next episode by its address alone', () => {
+      timer.armStopAfterEpisode();
+      timer.onPlayerUpdate(playing());
+      timer.onPlayerUpdate(
+        playing({ url: 'https://www.netflix.com/watch/2', title: 'Netflix', episode: null })
+      );
+
+      expect(playback.pauseIfPlaying).toHaveBeenCalledTimes(1);
+    });
+
+    it('waits for the next episode to be playing, or the pause would not take', () => {
+      timer.armStopAfterEpisode();
+      timer.onPlayerUpdate(playing());
+      timer.onPlayerUpdate(playing({ episode: 4, position: 0, playing: false }));
+      expect(playback.pauseIfPlaying).not.toHaveBeenCalled();
+
+      timer.onPlayerUpdate(playing({ episode: 4, position: 1 }));
+      expect(playback.pauseIfPlaying).toHaveBeenCalledTimes(1);
+    });
+
+    // happens every time the controls hide
+    it('is not fooled by the title disappearing and coming back', () => {
+      timer.armStopAfterEpisode();
+      timer.onPlayerUpdate(playing());
+      timer.onPlayerUpdate(playing({ title: 'Netflix', episode: null, position: 104 }));
+      timer.onPlayerUpdate(playing({ position: 200, season: 1 }));
+
+      expect(playback.pauseIfPlaying).not.toHaveBeenCalled();
+      expect(timer.status().active).toBe(true);
+    });
+
+    it('copes with being armed while the title is hidden', () => {
+      timer.armStopAfterEpisode();
+      timer.onPlayerUpdate(playing({ title: 'Netflix', episode: null }));
+      timer.onPlayerUpdate(playing({ position: 200 }));
+      expect(playback.pauseIfPlaying).not.toHaveBeenCalled();
+
+      timer.onPlayerUpdate(playing({ episode: 4 }));
+      expect(playback.pauseIfPlaying).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores trailers on the browse page', () => {
+      timer.armStopAfterEpisode();
+      timer.onPlayerUpdate(playing());
+      timer.onPlayerUpdate(
+        playing({ url: 'https://www.netflix.com/browse', title: 'Netflix', position: 58, duration: 60 })
+      );
+
+      expect(playback.pauseIfPlaying).not.toHaveBeenCalled();
     });
 
     it('disarms after firing', () => {

@@ -162,6 +162,43 @@ describe('PlaybackService', () => {
     });
   });
 
+  describe('automatic pause and resume', () => {
+    let paused;
+
+    beforeEach(() => {
+      paused = false;
+      mockWindow.webContents.executeJavaScript.mockImplementation(async (script) => {
+        if (script.includes('video.pause()')) {
+          if (paused) return { status: 'already-paused' };
+          paused = true;
+          return { status: 'paused' };
+        }
+        paused = false;
+        return { status: 'playing' };
+      });
+    });
+
+    it('resumes what it paused', async () => {
+      await service.pauseIfPlaying('lock-screen');
+      await service.resumeIfAutoPaused('unlock-screen');
+      expect(paused).toBe(false);
+    });
+
+    it('does not undo a sleep timer when the screen is unlocked', async () => {
+      await service.pauseIfPlaying('sleep-timer', { resumable: false });
+      await service.pauseIfPlaying('lock-screen');
+      await service.resumeIfAutoPaused('unlock-screen');
+      expect(paused).toBe(true);
+    });
+
+    it('stays paused when the sleep timer runs out behind the lock screen', async () => {
+      await service.pauseIfPlaying('lock-screen');
+      await service.pauseIfPlaying('sleep-timer', { resumable: false });
+      await service.resumeIfAutoPaused('unlock-screen');
+      expect(paused).toBe(true);
+    });
+  });
+
   describe('nextEpisode', () => {
     beforeEach(() => {
       mockWindow.webContents.sendInputEvent = jest.fn();
