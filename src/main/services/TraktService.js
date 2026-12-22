@@ -1,3 +1,5 @@
+const { isEpisode, isGenericTitle, isWatchUrl } = require('../../shared/mediaMetadata');
+
 const API = 'https://api.trakt.tv';
 const API_VERSION = '2';
 
@@ -7,6 +9,15 @@ const FINISHED_PERCENT = 80;
 // Scrobbles are rate limited at the far end and repeating one says nothing
 // new, so a given action is only sent again after this long.
 const RESEND_AFTER_MS = 60_000;
+
+const REQUEST_TIMEOUT_MS = 15_000;
+
+// doubles after every failed request
+const RETRY_BASE_MS = 30_000;
+const RETRY_MAX_MS = 15 * 60_000;
+
+// episode info can load after the title, so wait a bit before calling it a movie
+const FILM_SETTLE_MS = 15_000;
 
 function normalize(text) {
   return String(text || '')
@@ -31,6 +42,11 @@ class TraktService {
     this.resolved = new Map();
     this.current = null;
     this.deviceAuth = null;
+    this.sending = false;
+    this.pending = null;
+    this.failures = 0;
+    this.retryAt = 0;
+    this.filmCandidate = null;
   }
 
   enabled() {
@@ -81,10 +97,14 @@ class TraktService {
       method,
       headers,
       body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
 
     if (!response.ok) {
-      throw new Error(`Trakt ${method} ${path} failed: ${response.status}`);
+      const error = new Error(`Trakt ${method} ${path} failed: ${response.status}`);
+      error.status = response.status;
+      error.retryAfterMs = (Number(response.headers?.get('retry-after')) || 0) * 1000;
+      throw error;
     }
 
     // 204 carries no body; scrobble replies do
@@ -191,6 +211,9 @@ class TraktService {
     this.deviceAuth = null;
     this.ctx.store.set('traktTokens', null);
     this.current = null;
+    this.pending = null;
+    this.failures = 0;
+    this.retryAt = 0;
     this.ctx.logger.info('Disconnected from Trakt');
     return this.status();
   }
@@ -220,10 +243,7 @@ class TraktService {
   }
 
   async lookUp(player, title) {
-    const hasEpisodeInfo =
-      Number.isInteger(player.episode) || Boolean(String(player.episodeTitle || '').trim());
-
-    if (!hasEpisodeInfo) {
+    if (!isEpisode(player)) {
       return { movie: { title } };
     }
 
@@ -236,41 +256,71 @@ class TraktService {
     const episodeTitle = String(player.episodeTitle || '').trim();
     if (!episodeTitle) return null;
 
-    try {
-      const results = await this.request(
-        `/search/episode?query=${encodeURIComponent(episodeTitle)}&limit=20`,
-        { auth: false }
-      );
+    // let errors throw here so a failed search isn't cached as "not found"
+    const results = await this.request(
+      `/search/episode?query=${encodeURIComponent(episodeTitle)}&limit=20`,
+      { auth: false }
+    );
 
-      const wanted = normalize(title);
-      const match = (results || []).find((entry) => {
-        if (normalize(entry?.show?.title) !== wanted) return false;
-        if (!Number.isInteger(entry?.episode?.season)) return false;
-        // when we do know the episode number, insist it agrees
-        if (Number.isInteger(player.episode) && entry.episode.number !== player.episode) {
-          return false;
-        }
-        return true;
-      });
-
-      if (!match) {
-        this.ctx.logger.debug(`Trakt could not identify "${title}" / "${episodeTitle}"`);
-        return null;
+    const wanted = normalize(title);
+    const match = (results || []).find((entry) => {
+      if (normalize(entry?.show?.title) !== wanted) return false;
+      if (!Number.isInteger(entry?.episode?.season)) return false;
+      // when we do know the episode number, insist it agrees
+      if (Number.isInteger(player.episode) && entry.episode.number !== player.episode) {
+        return false;
       }
+      return true;
+    });
 
-      return {
-        show: { title: match.show.title },
-        episode: { season: match.episode.season, number: match.episode.number },
-      };
-    } catch (error) {
-      this.ctx.logger.warn('Trakt episode lookup failed:', error.message);
+    if (!match) {
+      this.ctx.logger.debug(`Trakt could not identify "${title}" / "${episodeTitle}"`);
       return null;
     }
+
+    return {
+      show: { title: match.show.title },
+      episode: { season: match.episode.season, number: match.episode.number },
+    };
+  }
+
+  mightStillBeEpisode(player, key) {
+    if (isEpisode(player)) {
+      this.filmCandidate = null;
+      return false;
+    }
+    if (this.filmCandidate?.key !== key) {
+      this.filmCandidate = { key, since: Date.now() };
+    }
+    return Date.now() - this.filmCandidate.since < FILM_SETTLE_MS;
   }
 
   /** Fed from the renderer's player:update. */
   async onPlayerUpdate(player) {
     if (!this.enabled() || !this.connected() || !player) return;
+    // skip trailers and videos we don't have a title for yet
+    if (!isWatchUrl(player.url) || isGenericTitle(player.title)) return;
+
+    // one request at a time, but keep the latest update so we don't miss a pause
+    if (this.sending) {
+      this.pending = player;
+      return;
+    }
+
+    this.sending = true;
+    try {
+      await this.scrobble(player);
+    } finally {
+      this.sending = false;
+    }
+
+    const next = this.pending;
+    this.pending = null;
+    if (next) await this.onPlayerUpdate(next);
+  }
+
+  async scrobble(player) {
+    if (Date.now() < this.retryAt) return;
 
     const { position, duration } = player;
     if (!Number.isFinite(position) || !Number.isFinite(duration) || duration <= 0) return;
@@ -279,6 +329,7 @@ class TraktService {
     const action = progress >= FINISHED_PERCENT ? 'stop' : player.playing ? 'start' : 'pause';
     const key = this.itemKey(player);
 
+    if (this.mightStillBeEpisode(player, key)) return;
     if (!this.shouldSend(key, action)) return;
 
     try {
@@ -291,10 +342,30 @@ class TraktService {
       });
 
       this.current = { key, action, sentAt: Date.now() };
+      this.failures = 0;
       this.ctx.logger.debug(`Trakt scrobble ${action}: ${player.title} (${Math.round(progress)}%)`);
     } catch (error) {
       this.ctx.logger.warn(`Trakt scrobble ${action} failed:`, error.message);
+      this.handleFailure(error, key, action);
     }
+  }
+
+  handleFailure(error, key, action) {
+    // already scrobbled
+    if (error.status === 409) {
+      this.current = { key, action, sentAt: Date.now() };
+      return;
+    }
+
+    // trakt doesn't know it, no point retrying
+    if (error.status === 404 || error.status === 422) {
+      this.resolved.set(key, null);
+      return;
+    }
+
+    const backoff = Math.min(RETRY_BASE_MS * 2 ** this.failures, RETRY_MAX_MS);
+    this.failures += 1;
+    this.retryAt = Date.now() + Math.max(backoff, error.retryAfterMs || 0);
   }
 
   shouldSend(key, action) {

@@ -19,14 +19,22 @@ describe('TraktService', () => {
     position: 300,
     duration: 3000,
     playing: true,
+    url: 'https://www.netflix.com/watch/1',
     ...overrides,
   });
+
+  let now;
+  const wait = (ms) => {
+    now += ms;
+  };
 
   const lastCall = () => global.fetch.mock.calls[global.fetch.mock.calls.length - 1];
   const bodyOf = (call) => JSON.parse(call[1].body);
 
   beforeEach(() => {
     jest.clearAllMocks();
+    now = 1_800_000_000_000;
+    jest.spyOn(Date, 'now').mockImplementation(() => now);
 
     stored = {
       traktEnabled: true,
@@ -58,6 +66,7 @@ describe('TraktService', () => {
   afterEach(() => {
     trakt.cleanup();
     delete global.fetch;
+    Date.now.mockRestore();
   });
 
   describe('gating', () => {
@@ -76,6 +85,24 @@ describe('TraktService', () => {
     it('does nothing when not connected', async () => {
       stored.traktTokens = null;
       await trakt.onPlayerUpdate(playing());
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it('ignores trailers on the browse page', async () => {
+      const browse = { url: 'https://www.netflix.com/browse', episode: null, episodeTitle: null };
+      await trakt.onPlayerUpdate(playing(browse));
+      wait(60_000);
+      await trakt.onPlayerUpdate(playing(browse));
+
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it('never scrobbles "Netflix" while the title is not known', async () => {
+      const hidden = { title: 'Netflix', episode: null, episodeTitle: null };
+      await trakt.onPlayerUpdate(playing(hidden));
+      wait(60_000);
+      await trakt.onPlayerUpdate(playing(hidden));
+
       expect(global.fetch).not.toHaveBeenCalled();
     });
 
@@ -134,12 +161,37 @@ describe('TraktService', () => {
       expect(global.fetch).toHaveBeenCalledTimes(1);
     });
 
-    it('treats something with no episode detail as a film', async () => {
-      await trakt.onPlayerUpdate(
-        playing({ episode: null, episodeTitle: '', title: 'Glass Onion' })
-      );
+    it('treats something that never shows episode detail as a film', async () => {
+      const film = playing({ episode: null, episodeTitle: '', title: 'Glass Onion' });
+      await trakt.onPlayerUpdate(film);
+      expect(global.fetch).not.toHaveBeenCalled(); // too soon to tell
 
+      wait(16_000);
+      await trakt.onPlayerUpdate(film);
       expect(bodyOf(lastCall()).movie).toEqual({ title: 'Glass Onion' });
+    });
+
+    it('does not call a series a film because its episode turned up late', async () => {
+      await trakt.onPlayerUpdate(playing({ episode: null, episodeTitle: '' }));
+      wait(3000);
+      await trakt.onPlayerUpdate(playing({ season: 1 }));
+
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+      expect(bodyOf(lastCall()).movie).toBeUndefined();
+      expect(bodyOf(lastCall()).episode).toEqual({ season: 1, number: 3 });
+    });
+
+    it('searches again after a lookup that failed', async () => {
+      global.fetch.mockRejectedValueOnce(new Error('offline'));
+      await trakt.onPlayerUpdate(playing());
+
+      wait(31_000);
+      global.fetch.mockResolvedValueOnce(
+        ok([{ show: { title: 'Lupin' }, episode: { season: 1, number: 3 } }])
+      );
+      await trakt.onPlayerUpdate(playing());
+
+      expect(lastCall()[0]).toContain('/scrobble/start');
     });
 
     it('caches the lookup rather than searching every second', async () => {
@@ -226,6 +278,65 @@ describe('TraktService', () => {
 
       await expect(trakt.onPlayerUpdate(playing({ season: 1 }))).resolves.toBeUndefined();
       expect(ctx.logger.warn).toHaveBeenCalled();
+    });
+  });
+
+  describe('when Trakt is struggling', () => {
+    const fail = (status, headers = {}) => ({
+      ok: false,
+      status,
+      headers: { get: (name) => headers[name] ?? null },
+      json: async () => ({}),
+    });
+    const update = (position) => trakt.onPlayerUpdate(playing({ season: 1, position }));
+
+    it('backs off instead of retrying every second', async () => {
+      global.fetch.mockResolvedValue(fail(502));
+      for (let i = 0; i < 100; i += 1) {
+        await update(100 + i);
+        wait(1000);
+      }
+
+      // at 0s, 30s and 90s
+      expect(global.fetch).toHaveBeenCalledTimes(3);
+    });
+
+    it('waits as long as a rate limit asks for', async () => {
+      global.fetch.mockResolvedValueOnce(fail(429, { 'retry-after': '120' }));
+      await update(100);
+
+      wait(110_000);
+      await update(210);
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+
+      wait(11_000);
+      await update(221);
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([404, 409, 422])('does not ask again after a %i', async (status) => {
+      global.fetch.mockResolvedValue(fail(status));
+      await update(100);
+      await update(101);
+
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends one request at a time, and still sends a pause that lands during it', async () => {
+      let finish;
+      global.fetch.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+
+      const first = update(100);
+      await trakt.onPlayerUpdate(playing({ season: 1, position: 101 }));
+      await trakt.onPlayerUpdate(playing({ season: 1, position: 101, playing: false }));
+      await Promise.resolve();
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+
+      finish(ok({}, 201));
+      await first;
+
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+      expect(lastCall()[0]).toContain('/scrobble/pause');
     });
   });
 
