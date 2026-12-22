@@ -28,6 +28,7 @@ if (process.platform === 'linux') {
 const SentryManager = require('./utils/sentry');
 const UpdateService = require('./services/UpdateService');
 const { isBenignDbusStreamError } = require('./utils/errorFilters');
+const { waitForWidevine } = require('./utils/widevine');
 
 const ctx = new AppContext();
 
@@ -150,18 +151,7 @@ async function initializeApp() {
 
   const runtimeSafety = configureCrashRecovery();
 
-  if (app.components && typeof app.components.whenReady === 'function') {
-    try {
-      await app.components.whenReady();
-      ctx.logger.info('Widevine CDM components loaded');
-      await waitForCdmReady();
-      ctx.logger.info('Widevine CDM ready');
-    } catch (error) {
-      ctx.logger.error('CDM initialization failed:', error);
-    }
-  } else {
-    ctx.logger.warn('Widevine components not available');
-  }
+  await waitForWidevine(ctx.logger);
 
   const windowManager = new WindowManager(ctx);
   const rpcManager = new RpcManager(ctx);
@@ -203,13 +193,11 @@ async function initializeApp() {
   ctx.registerService('subtitleStyle', subtitleStyleService);
   ctx.registerService('watchParty', watchPartyService);
 
+  historyService.closeStaleSessions();
+
   const mainWindow = windowManager.createMainWindow();
   ctx.setMainWindow(mainWindow);
   promptSessionRestore(mainWindow, playbackService, runtimeSafety.safeModeActive);
-
-  mainWindow.webContents.on('did-finish-load', () => {
-    subtitleStyleService.apply();
-  });
 
   setupIpcHandlers(ctx);
   updateService.scheduleStartupCheck();
@@ -255,20 +243,6 @@ async function initializeApp() {
   });
 }
 
-async function waitForCdmReady(maxAttempts = 10) {
-  for (let i = 0; i < maxAttempts; i++) {
-    try {
-      const components = app.components;
-      if (components && components.status && components.status() === 'ready') {
-        return;
-      }
-    } catch (error) {
-      // ignore
-    }
-    await new Promise((resolve) => setTimeout(resolve, 300));
-  }
-}
-
 app.whenReady().then(initializeApp);
 
 app.on('will-quit', async (event) => {
@@ -281,24 +255,7 @@ app.on('will-quit', async (event) => {
       ctx.store.set('safeModeActive', false);
     }
 
-    const autoSkipper = ctx.getService('autoSkipper');
-    const statsOverlay = ctx.getService('statsOverlay');
-    const healthReminder = ctx.getService('healthReminder');
-
-    if (autoSkipper) autoSkipper.stop();
-    if (statsOverlay) statsOverlay.stop();
-    if (healthReminder) healthReminder.stop();
-
-    const rpcManager = ctx.getManager('rpc');
-    const keybindManager = ctx.getManager('keybind');
-
-    if (rpcManager) rpcManager.stop();
-    if (keybindManager) keybindManager.unregisterAll();
-
-    const sentry = ctx.getManager('sentry');
-    if (sentry && sentry.enabled) {
-      await sentry.cleanup();
-    }
+    await ctx.cleanup();
 
     ctx.logger.info('Cleanup complete');
   } catch (error) {

@@ -1,11 +1,14 @@
 const fs = require('fs');
 const path = require('path');
 const { app, dialog } = require('electron');
+const { isDifferentVideo, isGenericTitle, isWatchUrl } = require('../../shared/mediaMetadata');
 
 class WatchHistoryService {
   constructor(ctx) {
     this.ctx = ctx;
     this.currentSession = null;
+    this.currentVideo = null;
+    this.lastUpdateAt = null;
     this.sessionStartTime = null;
     this.lastValidTitle = null;
     this.currentSessionIndex = null;
@@ -18,46 +21,47 @@ class WatchHistoryService {
   trackSession(playerData) {
     if (!playerData) return;
 
-    const currentUrl = String(playerData.url || '').toLowerCase();
-    const isBrowsePage =
-      currentUrl.includes('netflix.com/browse') && !playerData.season && !playerData.episode;
-    if (isBrowsePage) return;
+    const now = Date.now();
 
-    const title = playerData.title;
-
-    if (!title || title === 'Netflix' || title.trim().length === 0) {
-      if (!this.lastValidTitle) return;
-      playerData.title = this.lastValidTitle;
-    } else {
-      this.lastValidTitle = title;
+    // just browsing, don't count trailers or the time spent here
+    if (playerData.url && !isWatchUrl(playerData.url)) {
+      if (this.currentSession && !this.pauseStartedAt) this.pauseStartedAt = this.lastUpdateAt;
+      return;
     }
 
-    const now = Date.now();
+    const titleKnown = !isGenericTitle(playerData.title);
+    if (titleKnown) this.lastValidTitle = playerData.title;
+    if (!this.lastValidTitle) return;
+
     const isPlaying = playerData.playing;
 
-    if (this.currentSession && this.currentSession.title !== playerData.title) {
-      this.finalizeCurrentSession(now);
+    if (this.currentSession && isDifferentVideo(this.currentVideo, playerData)) {
+      this.finalizeCurrentSession(this.lastUpdateAt);
       this.resetSessionState();
     }
+    this.lastUpdateAt = now;
 
     if (isPlaying && !this.currentSession) {
+      // might be the previous title if the controls are hidden, fillInDetails fixes it later
       this.currentSession = {
-        title: playerData.title,
+        title: this.lastValidTitle,
         season: playerData.season,
         episode: playerData.episode,
         episodeTitle: playerData.episodeTitle,
         startTime: now,
         startTimestamp: new Date(now).toISOString(),
       };
+      this.currentVideo = { url: playerData.url };
       this.sessionStartTime = now;
       this.currentSessionIndex = null;
       this.lastPersistAt = 0;
       this.pauseStartedAt = null;
       this.accumulatedPauseMs = 0;
-      this.ctx.logger.debug(`Started watching: ${playerData.title}`);
+      this.ctx.logger.debug(`Started watching: ${this.currentSession.title}`);
     }
 
     if (!this.currentSession) return;
+    this.fillInDetails(playerData, titleKnown);
 
     if (isPlaying) {
       if (this.pauseStartedAt) {
@@ -84,6 +88,21 @@ class WatchHistoryService {
       this.finalizeCurrentSession(now);
       this.resetSessionState();
     }
+  }
+
+  // title and episode often show up a bit late
+  fillInDetails(playerData, titleKnown) {
+    const session = this.currentSession;
+    const video = this.currentVideo;
+
+    if (titleKnown) {
+      session.title = playerData.title;
+      video.title = playerData.title;
+    }
+    video.url = playerData.url ?? video.url;
+    session.season = video.season = playerData.season ?? session.season;
+    session.episode = video.episode = playerData.episode ?? session.episode;
+    session.episodeTitle = playerData.episodeTitle || session.episodeTitle;
   }
 
   persistCurrentSession(now, isFinal) {
@@ -160,6 +179,7 @@ class WatchHistoryService {
 
   resetSessionState() {
     this.currentSession = null;
+    this.currentVideo = null;
     this.sessionStartTime = null;
     this.currentSessionIndex = null;
     this.lastPersistAt = 0;
@@ -318,9 +338,23 @@ ${history
     }, 1000);
   }
 
+  // leftovers from crashes, and from older versions that never closed them
+  closeStaleSessions() {
+    const history = this.ctx.store.get('watchHistory', []);
+    const stale = history.filter((entry) => entry?.inProgress).length;
+    if (!stale) return;
+
+    this.ctx.store.set(
+      'watchHistory',
+      history.map((entry) => (entry?.inProgress ? { ...entry, inProgress: false } : entry))
+    );
+    this.ctx.logger.info(`Closed ${stale} unfinished history session(s)`);
+  }
+
+  // use the last update, not now, or time spent idle gets counted
   cleanup() {
     if (this.currentSession) {
-      this.finalizeCurrentSession(Date.now());
+      this.finalizeCurrentSession(this.lastUpdateAt);
       this.resetSessionState();
     }
   }

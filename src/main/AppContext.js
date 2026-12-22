@@ -42,15 +42,15 @@ class AppContext {
   async cleanup() {
     this.logger.info('Cleaning up application context');
 
-    for (const service of Object.values(this.services)) {
-      if (service.cleanup) {
-        await service.cleanup();
-      }
-    }
-
-    for (const manager of Object.values(this.managers)) {
-      if (manager.cleanup) {
-        await manager.cleanup();
+    // keep going if one throws, history still needs saving
+    for (const [name, item] of [
+      ...Object.entries(this.services),
+      ...Object.entries(this.managers),
+    ]) {
+      try {
+        await item.cleanup?.();
+      } catch (error) {
+        this.logger.error(`Cleanup of ${name} failed:`, error);
       }
     }
   }
