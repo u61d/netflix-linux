@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last Updated**: December 2025
+**Last Updated**: December 2026
 
 ## TL;DR
 
@@ -8,7 +8,7 @@
 - Crash reports are opt-in only
 - Everything runs on your machine
 - Your Netflix login stays between you and Netflix
-- Watch history never leaves your computer
+- Watch history stays on your computer unless you connect Trakt
 
 ## What Gets Collected (Only If You Turn It On)
 
@@ -40,6 +40,10 @@ If you build from source without `SENTRY_DSN`, crash reporting won't work even i
 
 If you enable Discord integration, it shows what you're watching on your profile. This data goes directly to Discord, not to me. You control this in Settings.
 
+### Trakt
+
+Off unless you connect it. When it's on, the show or movie you're watching and how far in you are goes straight to Trakt so it can track it. You can turn it off or disconnect it in Settings.
+
 ## What Stays on Your Computer
 
 Everything else is stored locally in `~/.config/netflix-linux/`:
@@ -58,6 +62,8 @@ Everything else is stored locally in `~/.config/netflix-linux/`:
 **Netflix**: You log in directly through their web player. I'm just wrapping it with extra features. Your credentials go to Netflix, not through me.
 
 **Discord** (optional): If enabled, the app tells Discord what you're watching via their Rich Presence API.
+
+**Trakt** (optional): If connected, the app sends what you're watching to your Trakt account.
 
 **Sentry** (optional): Only if you enable crash reports AND the app was built with Sentry configured. See above.
 

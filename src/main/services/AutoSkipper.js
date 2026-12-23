@@ -88,9 +88,8 @@ class AutoSkipper {
 
   // Most of these are transient: a Skip Intro button only exists during the
   // intro, so its absence proves nothing and can't be alerted on. The title
-  // block is different — it should be there whenever a video is playing, so
-  // if it stops matching the selector has rotted. That is how
-  // [data-uia="video-meta"] went stale without anything noticing.
+  // shows up together with the player controls, so if the controls are there
+  // and it isn't, the selector is outdated.
   getSelectorMap() {
     const map = {
       intro: { selector: SKIP_SELECTORS.intro },
@@ -100,7 +99,7 @@ class AutoSkipper {
       continueWatching: { selector: SKIP_SELECTORS.continueWatching },
       playerNextEpisode: { selector: PLAYER_SELECTORS.nextEpisode },
       videoMeta: { selector: META_SELECTORS.videoMeta },
-      title: { selector: TITLE_SELECTORS.join(', '), requiredWhilePlaying: true },
+      title: { selector: TITLE_SELECTORS.join(', '), requiredWithControls: true },
     };
 
     // each title selector on its own too, so the report says which of them
@@ -123,10 +122,11 @@ class AutoSkipper {
         const playing =
           Boolean(document.querySelector('video')) &&
           window.location.pathname.indexOf('/watch/') === 0;
+        const controlsVisible = Boolean(document.querySelector('[data-uia^="control-"]'));
 
         const entries = Object.entries(selectorMap).map(([key, entry]) => {
           const matchCount = document.querySelectorAll(entry.selector).length;
-          const required = Boolean(entry.requiredWhilePlaying) && playing;
+          const required = Boolean(entry.requiredWithControls) && playing && controlsVisible;
           return {
             key,
             selector: entry.selector,
@@ -137,7 +137,7 @@ class AutoSkipper {
           };
         });
 
-        return { playing, entries };
+        return { playing, controlsVisible, entries };
       })();
     `;
 
@@ -148,6 +148,7 @@ class AutoSkipper {
       const result = {
         checkedAt: new Date().toISOString(),
         playing: read.playing,
+        controlsVisible: read.controlsVisible,
         total: selectors.length,
         present: selectors.filter((entry) => entry.exists).length,
         valid: selectors.length - invalid.length,
@@ -176,9 +177,8 @@ class AutoSkipper {
 
     if (!force) {
       if (this.lastValidation && now - this.lastValidation < 3600000) return;
-      // reading the page every tick would be wasteful while we wait for
-      // playback to start
-      if (this.lastValidationAttempt && now - this.lastValidationAttempt < 60000) return;
+      // no need to read the page every tick while waiting for the controls
+      if (this.lastValidationAttempt && now - this.lastValidationAttempt < 5000) return;
     }
 
     this.lastValidationAttempt = now;
@@ -186,10 +186,10 @@ class AutoSkipper {
     const result = await this.runSelectorHealthCheck();
     if (!result) return;
 
-    // With nothing playing the transient selectors are legitimately absent
-    // and the title block isn't rendered, so there is nothing to judge. Leave
-    // the throttle alone so the real check happens once playback starts.
-    if (!result.playing) return;
+    // netflix takes the title out of the page when the controls fade, so
+    // there's nothing to judge until they're back. lastValidation stays as it
+    // is so we try again soon.
+    if (!result.playing || !result.controlsVisible) return;
 
     this.lastValidation = now;
 

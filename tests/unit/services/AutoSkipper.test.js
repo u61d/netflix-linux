@@ -128,13 +128,50 @@ describe('AutoSkipper', () => {
     const script = mockWindow.webContents.executeJavaScript.mock.calls[0][0];
     expect(script).toContain('video-title');
     expect(script).toContain('video-meta');
-    expect(script).toContain('requiredWhilePlaying');
+    expect(script).toContain('requiredWithControls');
+  });
+
+  // runs the real page script against a fake page
+  function fakePage(present) {
+    mockWindow.webContents.executeJavaScript.mockImplementation(async (script) => {
+      const has = (selector) => present.some((part) => selector.includes(part));
+      const document = {
+        querySelector: (selector) => (has(selector) ? {} : null),
+        querySelectorAll: (selector) => (has(selector) ? [{}] : []),
+      };
+      const window = { location: { pathname: '/watch/1' } };
+      return new Function('document', 'window', `return ${script.trim()}`)(document, window);
+    });
+  }
+
+  it('does not warn about the title while the controls are hidden', async () => {
+    fakePage(['video']);
+    await service.validateSelectors(true);
+
+    expect(ctx.logger.warn).not.toHaveBeenCalled();
+    expect(service.lastValidation).toBe(0);
+  });
+
+  it('warns when the controls are showing without a title', async () => {
+    mockWindow.webContents.executeJavaScript.mockReset();
+    fakePage(['data-uia^="control-"']);
+    const run = mockWindow.webContents.executeJavaScript.getMockImplementation();
+    mockWindow.webContents.executeJavaScript.mockImplementation((script) =>
+      run(script.replace("document.querySelector('video')", 'true'))
+    );
+    await service.validateSelectors(true);
+
+    expect(ctx.logger.warn).toHaveBeenCalledWith(
+      'Some selectors may be outdated:',
+      expect.arrayContaining([expect.stringMatching(/^title: /)])
+    );
   });
 
   it('validateSelectors warns when a required selector is missing', async () => {
     jest.spyOn(service, 'runSelectorHealthCheck').mockResolvedValue({
       checkedAt: new Date().toISOString(),
       playing: true,
+      controlsVisible: true,
       total: 2,
       present: 1,
       valid: 1,
@@ -172,16 +209,14 @@ describe('AutoSkipper', () => {
   });
 
   it('validateSelectors retries once playback starts', async () => {
-    const run = jest
-      .spyOn(service, 'runSelectorHealthCheck')
-      .mockResolvedValue({
-        playing: false,
-        total: 0,
-        present: 0,
-        valid: 0,
-        invalid: 0,
-        selectors: [],
-      });
+    const run = jest.spyOn(service, 'runSelectorHealthCheck').mockResolvedValue({
+      playing: false,
+      total: 0,
+      present: 0,
+      valid: 0,
+      invalid: 0,
+      selectors: [],
+    });
 
     await service.validateSelectors(true);
     service.lastValidationAttempt = 0; // as if a minute had passed
