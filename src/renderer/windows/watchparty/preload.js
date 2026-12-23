@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer, clipboard } = require('electron');
+const { contextBridge, ipcRenderer } = require('electron');
 
 try {
   contextBridge.exposeInMainWorld('watchPartyAPI', {
@@ -8,7 +8,7 @@ try {
     applyRemoteCommand: (action, payload) =>
       ipcRenderer.invoke('watch-party:apply-remote', { action, payload }),
     setActive: (isActive) => ipcRenderer.send('watch-party:set-active', isActive),
-    copyText: (text) => clipboard.writeText(String(text || '')),
+    copyText: (text) => ipcRenderer.invoke('watch-party:copy-text', text),
     onLocalEvent: (callback) => {
       if (typeof callback !== 'function') return;
       ipcRenderer.on('watch-party:local-event', (_event, data) => callback(data));

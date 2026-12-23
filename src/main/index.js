@@ -1,4 +1,5 @@
 const { app, BrowserWindow, dialog } = require('electron');
+const fs = require('fs');
 const AppContext = require('./AppContext');
 const WindowManager = require('./managers/WindowManager');
 const RpcManager = require('./managers/RpcManager');
@@ -23,6 +24,12 @@ if (process.platform === 'linux') {
   app.commandLine.appendSwitch('no-sandbox');
   app.commandLine.appendSwitch('disable-gpu-sandbox');
   app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
+  // netflix plays sound but no picture on nvidia + wayland without this
+  // chromium 160 fixes it, so drop it once electron is on that
+  if (fs.existsSync('/proc/driver/nvidia/version')) {
+    app.commandLine.appendSwitch('disable-gpu-memory-buffer-video-frames');
+  }
 }
 
 const SentryManager = require('./utils/sentry');

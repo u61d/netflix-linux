@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { shell, clipboard } = require('electron');
+const { shell, clipboard, ClipboardItem } = require('electron');
 const { execSync } = require('child_process');
 
 class ScreenshotService {
@@ -174,7 +174,8 @@ class ScreenshotService {
 
     try {
       const image = await win.webContents.capturePage();
-      clipboard.writeImage(image);
+      const png = new Blob([image.toPNG()], { type: 'image/png' });
+      await clipboard.write([new ClipboardItem({ 'image/png': png })]);
 
       this.playSound();
 

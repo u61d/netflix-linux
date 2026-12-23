@@ -179,6 +179,7 @@ describe('WindowManager', () => {
       expect(BrowserWindow).toHaveBeenCalledWith(
         expect.objectContaining({
           frame: false,
+          roundedCorners: false,
           titleBarStyle: 'hidden',
         })
       );

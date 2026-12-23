@@ -1,7 +1,8 @@
-const { ipcMain } = require('electron');
+const { clipboard, ipcMain } = require('electron');
 const setupWatchPartyHandlers = require('../../../src/main/handlers/watchparty');
 
 jest.mock('electron', () => ({
+  clipboard: { writeText: jest.fn() },
   ipcMain: {
     handle: jest.fn(),
     on: jest.fn(),
@@ -49,6 +50,11 @@ describe('Watch Party Handlers', () => {
     const call = ipcMain.on.mock.calls.find(([name]) => name === channel);
     return call ? call[1] : null;
   }
+
+  it('copies the room code to the clipboard', async () => {
+    await getHandle('watch-party:copy-text')(null, 'ABC123');
+    expect(clipboard.writeText).toHaveBeenCalledWith('ABC123');
+  });
 
   describe('watch-party:get-display-name / set-display-name', () => {
     it('returns the stored display name', async () => {

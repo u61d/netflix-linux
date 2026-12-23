@@ -47,6 +47,7 @@ class WindowManager {
       icon: ASSETS.icon,
       autoHideMenuBar: true,
       frame: !store.get('borderless', false),
+      roundedCorners: !store.get('borderless', false),
       titleBarStyle: store.get('borderless', false) ? 'hidden' : 'hiddenInset',
       alwaysOnTop: store.get('alwaysOnTop', false),
       show: false,

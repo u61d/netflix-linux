@@ -1,5 +1,5 @@
 const fs = require('fs');
-const { shell, clipboard } = require('electron');
+const { shell, clipboard, ClipboardItem } = require('electron');
 const { execSync } = require('child_process');
 const ScreenshotService = require('../../../src/main/services/ScreenshotService');
 
@@ -10,8 +10,9 @@ jest.mock('electron', () => ({
     openPath: jest.fn(),
   },
   clipboard: {
-    writeImage: jest.fn(),
+    write: jest.fn(),
   },
+  ClipboardItem: jest.fn(),
 }));
 jest.mock('child_process');
 
@@ -200,14 +201,13 @@ describe('ScreenshotService', () => {
       const result = await service.captureToClipboard();
 
       expect(result).toBe(true);
-      expect(clipboard.writeImage).toHaveBeenCalledWith(mockImage);
+      expect(clipboard.write).toHaveBeenCalledWith([ClipboardItem.mock.instances[0]]);
+      expect(ClipboardItem.mock.calls[0][0]['image/png'].type).toBe('image/png');
       expect(ctx.logger.info).toHaveBeenCalledWith('Screenshot copied to clipboard');
     });
 
     it('should handle clipboard errors', async () => {
-      clipboard.writeImage.mockImplementation(() => {
-        throw new Error('Clipboard error');
-      });
+      clipboard.write.mockRejectedValueOnce(new Error('Clipboard error'));
 
       const result = await service.captureToClipboard();
 

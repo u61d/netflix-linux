@@ -1,4 +1,4 @@
-const { ipcMain } = require('electron');
+const { clipboard, ipcMain } = require('electron');
 const { registerHandle, registerOn } = require('../utils/ipcTrace');
 const ValidationService = require('../utils/validation');
 
@@ -25,6 +25,11 @@ module.exports = function setupWatchPartyHandlers(ctx) {
     const watchParty = ctx.getService('watchParty');
     if (!watchParty) return { applied: false, error: 'Watch party service unavailable' };
     return watchParty.applyRemoteCommand(action, payload);
+  });
+
+  // the clipboard isn't available in preloads anymore
+  registerHandle(ctx, ipcMain, 'watch-party:copy-text', async (_event, text) => {
+    await clipboard.writeText(String(text || ''));
   });
 
   registerOn(ctx, ipcMain, 'watch-party:set-active', async (_event, isActive) => {
