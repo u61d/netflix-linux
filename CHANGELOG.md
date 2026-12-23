@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-23
+
+### Added
+
+- Sleep timer, and a "stop after this episode" option. Both are in Settings under Playback.
+- Playback pauses when the screen locks or the machine goes to sleep. On by default, you can turn it off.
+- Watch stats window (Ctrl+Shift+W): total time, most watched, streaks and a breakdown by weekday.
+- Each profile has its own playback speed, subtitle and skip settings now.
+- Trakt scrobbling. It's off by default and still experimental, and you need your own client ID and secret from trakt.tv.
+
+### Changed
+
+- Updated Electron from 39 to 44.
+- The hardware acceleration setting actually does something now. It needs a restart.
+
+### Fixed
+
+- Switching profiles keeps each one logged in.
+- The app waits for Widevine on startup, so the first launch doesn't open a player that can't play anything.
+- Watching a few episodes in a row shows up as separate entries in the history, and the last one gets saved when you quit.
+- The "Selector Warning" popup no longer shows up just because the player controls were hidden.
+
 ## [2.3.0] - 2026-10-30
 
 ### Added

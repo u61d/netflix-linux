@@ -3,7 +3,7 @@
 Unofficial Netflix desktop client for Linux with DRM support, Discord Rich Presence, and playback features.
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Version](https://img.shields.io/badge/version-2.2.0-green.svg)
+![Version](https://img.shields.io/badge/version-2.4.0-green.svg)
 ![GitHub stars](https://img.shields.io/github/stars/u61d/netflix-linux?style=flat)
 ![GitHub issues](https://img.shields.io/github/issues/u61d/netflix-linux?style=flat)
 ![GitHub downloads](https://img.shields.io/github/downloads/u61d/netflix-linux/total?style=flat)
@@ -18,6 +18,8 @@ Netflix doesn't have a proper Linux desktop app. This fixes that.
 - Discord Rich Presence
 - Multi-profile support (different accounts, separate sessions)
 - Watch history with CSV/JSON/TXT export
+- Watch stats (Ctrl+Shift+W)
+- Trakt scrobbling (experimental, off by default)
 - Auto-skip intros, recaps, credits
 - Subtitle customization (size, font, color, background, edge style, position)
 - Selector health diagnostics + export
@@ -26,6 +28,8 @@ Netflix doesn't have a proper Linux desktop app. This fixes that.
 - Speed controls (0.25x to 4x)
 - Session restore on startup
 - Auto-pause on focus loss (workspace-aware on Hyprland)
+- Pause on screen lock and suspend
+- Sleep timer and stop after this episode
 - Health reminders
 - Stats overlay with network/quality metrics
 - Customizable keyboard shortcuts
